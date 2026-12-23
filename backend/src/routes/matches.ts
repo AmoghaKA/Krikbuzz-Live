@@ -2,18 +2,15 @@ import { Router, type Request, type Response } from "express";
 import { env } from "../config/env";
 import { pool } from "../db/pool";
 import { isDbUnavailableError } from "../lib/db-errors";
+import {
+  groupDbAggregatesByMatch,
+  serializeMatch,
+  type DbAggregateRow,
+  type MatchRow,
+} from "../lib/match-scoreboard";
+import { buildScoreboard, type InningsAggregate } from "../lib/scoreboard";
 
 export const matchesRouter = Router();
-
-interface MatchRow {
-  id: string;
-  public_id: string;
-  team1: string;
-  team2: string;
-  status: string;
-  current_innings: number;
-  created_at: Date | string;
-}
 
 interface BallRow {
   id: string;
@@ -32,24 +29,7 @@ interface BallRow {
   created_at: Date | string;
 }
 
-interface InningsAggregate {
-  match_id: string;
-  innings: number;
-  runs: number;
-  wickets: number;
-  legal_balls: number;
-}
-
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-
-function formatOvers(legalBalls: number): string {
-  return `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
-}
-
-function formatRunRate(runs: number, legalBalls: number): string {
-  if (legalBalls === 0) return "0.00";
-  return (runs / (legalBalls / 6)).toFixed(2);
-}
 
 function parseNonNegativeInt(
   value: unknown,
@@ -80,46 +60,6 @@ function parsePositiveInt(
     return { error: `Invalid '${name}' parameter: must be at least 1` };
   }
   return result;
-}
-
-function buildScoreboard(match: MatchRow, aggregates: InningsAggregate[]) {
-  // Demo convention: innings 1 = team2 batting, innings 2 = team1 batting.
-  const inningsList = aggregates.map((agg) => {
-    const first = agg.innings === 1;
-    return {
-      innings: agg.innings,
-      batting_team: first ? match.team2 : match.team1,
-      bowling_team: first ? match.team1 : match.team2,
-      runs: agg.runs,
-      wickets: agg.wickets,
-      overs: formatOvers(agg.legal_balls),
-      legal_balls: agg.legal_balls,
-      run_rate: formatRunRate(agg.runs, agg.legal_balls),
-    };
-  });
-
-  const firstInnings = inningsList.find((i) => i.innings === 1);
-  const current = inningsList.find((i) => i.innings === match.current_innings) ?? inningsList.at(-1) ?? null;
-
-  return {
-    innings: inningsList,
-    current,
-    target: firstInnings ? firstInnings.runs + 1 : null,
-  };
-}
-
-function serializeMatch(match: MatchRow, scoreboard: ReturnType<typeof buildScoreboard>) {
-  return {
-    id: match.public_id,
-    db_id: match.id,
-    team1: match.team1,
-    team2: match.team2,
-    status: match.status,
-    current_innings: match.current_innings,
-    created_at: match.created_at,
-    scoreboard,
-    balls_url: `/api/matches/${encodeURIComponent(match.public_id)}/balls`,
-  };
 }
 
 /**
@@ -155,11 +95,13 @@ matchesRouter.get("/matches", async (req: Request, res: Response) => {
     );
 
     const matchIds = matchesResult.rows.map((m) => m.id);
-    const aggMap = new Map<string, InningsAggregate[]>();
+    let aggMap = new Map<string, Map<number, InningsAggregate>>();
     if (matchIds.length > 0) {
-      const aggResult = await pool.query<InningsAggregate>(
+      const aggResult = await pool.query<DbAggregateRow>(
         `select match_id, innings,
                 sum(runs + extras)::int as runs,
+                sum(runs)::int as runs_batted,
+                sum(extras)::int as extras,
                 sum(wickets)::int as wickets,
                 count(*) filter (where is_legal)::int as legal_balls
          from public.balls
@@ -168,15 +110,11 @@ matchesRouter.get("/matches", async (req: Request, res: Response) => {
          order by match_id, innings`,
         [matchIds]
       );
-      for (const row of aggResult.rows) {
-        const list = aggMap.get(row.match_id) ?? [];
-        list.push(row);
-        aggMap.set(row.match_id, list);
-      }
+      aggMap = groupDbAggregatesByMatch(aggResult.rows);
     }
 
     const matches = matchesResult.rows.map((m) =>
-      serializeMatch(m, buildScoreboard(m, aggMap.get(m.id) ?? []))
+      serializeMatch(m, buildScoreboard(m, aggMap.get(m.id) ?? new Map()))
     );
 
     if (req.query.limit !== undefined || req.query.offset !== undefined) {
@@ -218,7 +156,8 @@ matchesRouter.get("/matches/:id/balls", async (req: Request, res: Response) => {
       return;
     }
 
-    const sinceResult = parseNonNegativeInt(req.query.since, "since", Number.MAX_SAFE_INTEGER);
+    // public.balls.seq is PostgreSQL integer (max 2147483647).
+    const sinceResult = parseNonNegativeInt(req.query.since, "since", 2147483647);
     if ("error" in sinceResult) {
       res.status(400).json({ error: sinceResult.error });
       return;

@@ -93,6 +93,10 @@ From `backend/`:
 - `npm run build` — compile TypeScript to `dist/`
 - `npm run start` — run the compiled server
 - `npm run typecheck` — type-check without emitting
+- `npm run test:auth` — auth smoke tests
+- `npm run test:matches` — match & ball API integration tests
+- `npm run test:unit` — pure scoreboard / cricket rules unit tests
+- `npm run test:simulator` — live simulator integration tests
 
 ## Frontend Scripts
 
@@ -125,6 +129,20 @@ Run integration tests (requires `DATABASE_URL` and migrations applied):
 cd backend
 npm run test:matches
 ```
+
+## Live Demo Ball Simulator
+
+The backend automatically starts a singleton simulator for the `demo` match on boot (`SIMULATOR_INTERVAL_MS`, default `3000`ms). It runs indefinitely and emits one delivery per tick:
+
+- Realistic events: dot, 1/2/3 runs, four, six, wicket, wide, no-ball, bye, leg-bye.
+- Wides and no-balls are illegal deliveries (do not count toward overs), but their extras count in the team total. Byes/leg-byes are legal deliveries and count as extras. Overs and run rate use legal deliveries only.
+- Every delivery gets a strictly increasing, gap-free `seq` allocated inside a `SELECT ... FOR UPDATE` transaction on the match row plus a transaction-scoped PostgreSQL advisory lock (`pg_try_advisory_xact_lock`), so multiple backend processes cannot double-emit.
+- Latest `seq`, innings, over and ball state are recovered from PostgreSQL on every tick, so restarts continue seamlessly.
+- Innings switch on all out (10 wickets), 20 overs, or chase target reached; innings 1→2→3→4… alternates batting teams while `seq` keeps increasing forever (requires `supabase/migrations/0004_simulator_innings.sql`).
+- Each delivery is committed to PostgreSQL **before** Socket.IO broadcasts:
+  - `ball`: `{ match_id, ball, scoreboard, current_innings }`
+  - `scoreboard`: `{ match_id, scoreboard, current_innings }`
+  - `innings_switch`: `{ match_id, previous_innings, current_innings, scoreboard }`
 
 ## Authentication Endpoints
 

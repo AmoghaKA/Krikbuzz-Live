@@ -7,6 +7,7 @@ This folder contains the PostgreSQL schema for Krikbuzz Live, designed for Supab
 - `migrations/0001_init.sql` — complete initial schema (tables, constraints, indexes, RLS, role-protection trigger).
 - `migrations/0002_fan_role.sql` — run only if you applied an earlier `0001_init.sql` that used role `'user'` instead of `'fan'`; migrates `'user'` → `'fan'`. Run in autocommit mode (Supabase SQL Editor default); do not wrap in `BEGIN/COMMIT` or `psql -1` (PostgreSQL 55P04).
 - `migrations/0003_demo_match.sql` — adds `public_id` to `matches` and seeds the `demo` match with 42 ball-by-ball events (unique increasing `seq`).
+- `migrations/0004_simulator_innings.sql` — widens innings check constraints from `(1, 2)` to `(1, 32767)` so the continuous demo simulator can switch innings repeatedly while `seq` stays strictly increasing. Run in autocommit mode.
 
 ## What the schema includes
 
@@ -92,7 +93,7 @@ where relname in ('users','matches','balls','predictions','chat_messages','innin
 - The `service_role` key bypasses RLS and must be used only by the backend server (`backend/.env`, server-side only).
 - **Users must not be able to modify their roles from the client.** This schema enforces that with:
   - a `prevent_role_escalation` trigger on `public.users`,
-  - RLS policies that only allow self-updates with `role = 'user'`,
+  - RLS policies that only allow self-updates with `role = 'fan'`,
   - column-level privilege revocation: `UPDATE (role)` is revoked from `anon`/`authenticated`.
 - Write operations for matches/balls/innings summaries should be performed by the backend using the service role (or a tightly controlled server-side function).
 - The `users` table is included as requested. If you adopt Supabase Auth (`auth.users`) fully, align this table with `auth.users` (e.g. make `id` reference `auth.users(id)` and drop `password_hash`) in a follow-up migration. For this initial schema, the requested fields are preserved.

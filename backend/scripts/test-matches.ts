@@ -40,12 +40,12 @@ async function main() {
   assert.equal(demo.team1, "India");
   assert.equal(demo.team2, "Australia");
   assert.equal(demo.status, "live");
-  assert.equal(demo.current_innings, 2);
+  assert.ok(Number.isInteger(demo.current_innings) && demo.current_innings >= 1, "current_innings valid");
   assert.ok(demo.db_id, "UUID db_id present");
   assert.ok(demo.scoreboard, "scoreboard present");
-  assert.equal(demo.scoreboard.innings.length, 2);
-  assert.ok(demo.scoreboard.current, "current innings present");
-  assert.ok(demo.scoreboard.target > 0);
+  assert.ok(demo.scoreboard.innings.length >= 1, "innings scoreboard present");
+  assert.equal(demo.scoreboard.current.innings, demo.current_innings, "active innings matches scoreboard");
+  assert.ok(demo.scoreboard.innings[0].runs > 0);
   console.log("PASS GET /api/matches (demo match + scoreboard)");
 
   // 2) GET /api/matches/demo/balls
@@ -57,23 +57,29 @@ async function main() {
   assert.deepEqual(seqs, [...seqs].sort((a, b) => a - b), "balls ascending by seq");
   assert.equal(new Set(seqs).size, seqs.length, "unique seq numbers");
   assert.equal(seqs[0], 1, "starts at seq 1");
+  const latestSeq = seqs[seqs.length - 1];
   console.log(`PASS GET /api/matches/demo/balls (${seqs.length} balls, unique ascending seq)`);
 
   // 3) ?since=<seq>
   const since = await get("/api/matches/demo/balls?since=38");
   assert.equal(since.status, 200);
-  assert.deepEqual(since.data.balls.map((b: any) => b.seq), [39, 40, 41, 42]);
-  console.log("PASS ?since=38 returns only seq > 38 in ascending order");
+  const sinceSeqs = since.data.balls.map((b: any) => b.seq);
+  assert.ok(sinceSeqs.length > 0 && sinceSeqs.every((s: number) => s > 38), "only seq > 38");
+  assert.deepEqual(sinceSeqs, [...sinceSeqs].sort((a, b) => a - b), "ascending order");
+  console.log(`PASS ?since=38 returns only seq > 38 in ascending order (${sinceSeqs.length} balls)`);
 
   // 4) Pagination without breaking { balls } contract
   const page = await get("/api/matches/demo/balls?since=0&limit=5&offset=5");
   assert.equal(page.status, 200);
   assert.deepEqual(page.data.balls.map((b: any) => b.seq), [6, 7, 8, 9, 10]);
   assert.equal(page.data.pagination.has_more, true);
-  const lastPage = await get("/api/matches/demo/balls?since=40&limit=5");
+  const lastPage = await get(`/api/matches/demo/balls?since=${latestSeq}&limit=5`);
   assert.equal(lastPage.status, 200);
-  assert.deepEqual(lastPage.data.balls.map((b: any) => b.seq), [41, 42]);
-  assert.equal(lastPage.data.pagination.has_more, false);
+  assert.ok(lastPage.data.balls.every((b: any) => b.seq > latestSeq), "only new simulator balls after snapshot");
+  const emptyPage = await get("/api/matches/demo/balls?since=2147483647&limit=5");
+  assert.equal(emptyPage.status, 200);
+  assert.equal(emptyPage.data.balls.length, 0);
+  assert.equal(emptyPage.data.pagination.has_more, false);
   const matchPage = await get("/api/matches?limit=1&offset=0");
   assert.equal(matchPage.status, 200);
   assert.equal(matchPage.data.matches.length, 1);
@@ -81,9 +87,9 @@ async function main() {
   console.log("PASS pagination (limit/offset, has_more, contract preserved)");
 
   // 5) UUID lookup also works
-  const byUuid = await get(`/api/matches/${demo.db_id}/balls?since=41`);
+  const byUuid = await get(`/api/matches/${demo.db_id}/balls?since=${latestSeq}`);
   assert.equal(byUuid.status, 200);
-  assert.deepEqual(byUuid.data.balls.map((b: any) => b.seq), [42]);
+  assert.ok(byUuid.data.balls.every((b: any) => b.seq > latestSeq));
   console.log("PASS lookup by UUID also works");
 
   // 6) Validation errors

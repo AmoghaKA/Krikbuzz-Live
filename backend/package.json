@@ -10,7 +10,9 @@
     "start": "node dist/index.js",
     "typecheck": "tsc --noEmit",
     "test:auth": "tsx scripts/smoke-auth.ts",
-    "test:matches": "tsx scripts/test-matches.ts"
+    "test:matches": "tsx scripts/test-matches.ts",
+    "test:unit": "tsx --test tests/*.test.ts",
+    "test:simulator": "tsx scripts/test-simulator.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.0",

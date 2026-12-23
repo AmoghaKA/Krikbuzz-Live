@@ -17,6 +17,10 @@ export const env = {
   nodeEnv,
   isProduction: nodeEnv === "production",
   port: Number(process.env.PORT ?? 4000),
+  simulatorIntervalMs: Math.min(
+    60000,
+    Math.max(500, Number(process.env.SIMULATOR_INTERVAL_MS ?? 3000) || 3000)
+  ),
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN ?? "http://localhost:3000"),
   databaseUrl: process.env.DATABASE_URL ?? "",
   jwt: {

@@ -3,6 +3,7 @@ import { createApp } from "./app";
 import { env, validateEnv } from "./config/env";
 import { assertDatabaseConnection } from "./db/pool";
 import { createSocketServer } from "./socket";
+import { startDemoSimulator, stopDemoSimulator } from "./services/simulator";
 
 async function bootstrap(): Promise<void> {
   validateEnv();
@@ -19,10 +20,12 @@ async function bootstrap(): Promise<void> {
     console.log(`[server] Krikbuzz Live backend listening on http://localhost:${env.port}`);
     console.log(`[server] Health check: http://localhost:${env.port}/api/health`);
     console.log(`[server] Environment: ${env.nodeEnv}`);
+    startDemoSimulator(io, { intervalMs: env.simulatorIntervalMs });
   });
 
   const shutdown = () => {
     console.log("[server] Shutting down...");
+    stopDemoSimulator();
     io.close();
     server.close(() => process.exit(0));
   };
