@@ -97,6 +97,7 @@ From `backend/`:
 - `npm run test:matches` — match & ball API integration tests
 - `npm run test:unit` — pure scoreboard / cricket rules unit tests
 - `npm run test:simulator` — live simulator integration tests
+- `npm run test:ws` — 60-client WebSocket engine integration tests
 
 ## Frontend Scripts
 
@@ -143,6 +144,30 @@ The backend automatically starts a singleton simulator for the `demo` match on b
   - `ball`: `{ match_id, ball, scoreboard, current_innings }`
   - `scoreboard`: `{ match_id, scoreboard, current_innings }`
   - `innings_switch`: `{ match_id, previous_innings, current_innings, scoreboard }`
+
+## Realtime WebSocket Engine
+
+Native WebSocket endpoint (coexists with Socket.IO on the same HTTP server):
+
+```text
+/ws?matchId=<id>&since=<seq>
+```
+
+- `matchId` accepts the demo ID `demo` or the match UUID; `since` is a non-negative integer (default `0`).
+- Every delivery is sent as JSON:
+  ```json
+  { "type": "ball", "seq": 1, "ball": { "...": "..." } }
+  ```
+- On connect/reconnect, all committed deliveries with `seq > since` are replayed from PostgreSQL in ascending order before that client receives live messages.
+- A per-match single-writer queue serializes replay and live broadcasts. The simulator publishes only after `COMMIT` and `seq` is strictly increasing, so queue order equals commit order; a per-client `nextSeq` cursor plus a shared per-match cache eliminate gaps and duplicates across replay/live transitions (at most one DB query per delivery for all fans combined).
+- Invalid `matchId`/`since` → HTTP 400; unknown match → HTTP 404. Socket errors and disconnects clean up client state.
+
+Run the 60-client WebSocket stress/replay test:
+
+```powershell
+cd backend
+npm run test:ws
+```
 
 ## Authentication Endpoints
 

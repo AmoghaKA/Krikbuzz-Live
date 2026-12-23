@@ -75,6 +75,8 @@ export interface SimulatorOptions {
   intervalMs?: number;
   rng?: Rng;
   rules?: SimulatorRules;
+  /** Called after COMMIT for every persisted delivery (e.g. native /ws engine). */
+  onBall?: (ball: BallRow, matchPublicId: string) => void;
 }
 
 interface RecoveredState {
@@ -98,6 +100,7 @@ export class BallSimulator {
   private readonly io: Server;
   private readonly rng: Rng;
   private readonly rules: SimulatorRules;
+  private readonly onBall?: (ball: BallRow, matchPublicId: string) => void;
   private timer: ReturnType<typeof setInterval> | null = null;
   private tickInFlight = false;
   private _running = false;
@@ -107,6 +110,7 @@ export class BallSimulator {
     this.intervalMs = options.intervalMs ?? DEFAULT_INTERVAL_MS;
     this.rng = options.rng ?? Math.random;
     this.rules = options.rules ?? DEFAULT_SIMULATOR_RULES;
+    this.onBall = options.onBall;
   }
 
   get isRunning(): boolean {
@@ -262,6 +266,7 @@ export class BallSimulator {
     inningsSwitched: boolean
   ): void {
     const matchId = DEMO_PUBLIC_ID;
+    this.onBall?.(ball, matchId);
     this.io.emit("ball", { match_id: matchId, ball, scoreboard, current_innings: currentInnings });
     this.io.emit("scoreboard", { match_id: matchId, scoreboard, current_innings: currentInnings });
     if (inningsSwitched) {
