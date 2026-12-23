@@ -1,120 +1,118 @@
-"use client";
-
-import { useState } from "react";
-import { Activity, Radio, Server } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { API_BASE_URL } from "@/lib/config";
-
-type HealthState =
-  | { status: "idle" }
-  | { status: "loading" }
-  | { status: "ok" }
-  | { status: "error"; message: string };
+import { Navbar } from "@/components/layout/navbar";
+import { HeroLive } from "@/components/match/hero-live";
+import { Scorecard } from "@/components/match/scorecard";
+import { BattingStats } from "@/components/match/batting-stats";
+import { BowlingStats } from "@/components/match/bowling-stats";
+import { Commentary } from "@/components/match/commentary";
+import { Predictions } from "@/components/match/predictions";
+import { LeaderboardPreview } from "@/components/social/leaderboard-preview";
+import { FanChatPreview } from "@/components/social/fan-chat-preview";
+import { AiAssistant } from "@/components/social/ai-assistant";
+import { ProfilePreview } from "@/components/social/profile-preview";
+import {
+  liveMatch,
+  battingStats,
+  bowlingStats,
+  commentary,
+  predictions,
+  predictionInsights,
+  leaderboard,
+  chatMessages,
+  aiPrompts,
+  aiSampleResponse,
+} from "@/lib/demo-data";
 
 export default function Home() {
-  const [health, setHealth] = useState<HealthState>({ status: "idle" });
-
-  async function checkHealth() {
-    setHealth({ status: "loading" });
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/health`, {
-        cache: "no-store",
-      });
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = (await res.json()) as { status?: string };
-      if (data.status === "ok") {
-        setHealth({ status: "ok" });
-      } else {
-        throw new Error("Unexpected response");
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Unknown error";
-      setHealth({ status: "error", message });
-    }
-  }
-
   return (
-    <main className="min-h-screen bg-background">
-      <div className="mx-auto flex min-h-screen max-w-5xl flex-col items-center justify-center px-6 py-16">
-        <div className="mb-6 inline-flex items-center gap-2 rounded-full border bg-card px-4 py-1.5 text-sm text-muted-foreground shadow-xs">
-          <span className="inline-block size-2 rounded-full bg-emerald-500" />
-          Project scaffold ready
-        </div>
+    <div className="min-h-screen bg-background text-foreground">
+      <Navbar />
+      <HeroLive match={liveMatch} />
 
-        <div className="flex items-center gap-3">
-          <div className="flex size-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-sm">
-            <Activity className="size-6" />
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
-            Krikbuzz <span className="text-primary">Live</span>
-          </h1>
-        </div>
-
-        <p className="mt-5 max-w-2xl text-center text-base leading-7 text-muted-foreground sm:text-lg">
-          A production-quality cricket live scoring platform. This initial setup
-          wires the Next.js frontend, Express + Socket.IO backend, Supabase, and
-          Gemini foundations.
-        </p>
-
-        <div className="mt-10 grid w-full max-w-3xl gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
-            <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-              <Radio className="size-4" />
-            </div>
-            <h2 className="font-semibold">Realtime scoring</h2>
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
+        <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">
+              Match Centre
+            </p>
+            <h2 className="mt-2 text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              Live score & insights
+            </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Socket.IO channel ready for live match updates.
+              Follow every run, wicket, and turning point in real time.
             </p>
           </div>
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
-            <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-              <Server className="size-4" />
-            </div>
-            <h2 className="font-semibold">API backend</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Express + TypeScript API with a health endpoint.
-            </p>
-          </div>
-          <div className="rounded-xl border bg-card p-5 shadow-xs">
-            <div className="mb-3 flex size-9 items-center justify-center rounded-lg bg-secondary text-secondary-foreground">
-              <Activity className="size-4" />
-            </div>
-            <h2 className="font-semibold">AI-ready</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Supabase and Gemini clients configured via env.
-            </p>
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
+            <span className="inline-block size-2 rounded-full bg-primary" />
+            Data refresh: demo (static)
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col items-center gap-4 rounded-xl border bg-card p-6 shadow-xs">
-          <div className="text-center">
-            <p className="text-sm font-medium">Backend health check</p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              GET {API_BASE_URL}/api/health
-            </p>
+        <div className="grid gap-6 lg:grid-cols-3">
+          {/* Main column */}
+          <div className="space-y-6 lg:col-span-2">
+            <section id="match" aria-label="Live scorecard" className="scroll-mt-20">
+              <Scorecard match={liveMatch} />
+            </section>
+
+            <section aria-label="Player statistics" className="grid gap-6 xl:grid-cols-2">
+              <BattingStats batters={battingStats} />
+              <BowlingStats bowlers={bowlingStats} />
+            </section>
+
+            <section aria-label="Ball by ball commentary" className="scroll-mt-20">
+              <Commentary balls={commentary} />
+            </section>
+
+            <section aria-label="Match predictions">
+              <Predictions predictions={predictions} insights={predictionInsights} />
+            </section>
           </div>
-          <Button onClick={checkHealth} disabled={health.status === "loading"}>
-            {health.status === "loading" ? "Checking..." : "Check backend health"}
-          </Button>
-          <div className="min-h-6 text-sm" aria-live="polite">
-            {health.status === "idle" && (
-              <span className="text-muted-foreground">Not checked yet.</span>
-            )}
-            {health.status === "ok" && (
-              <span className="font-medium text-emerald-600">
-                Backend is healthy (&#123; &quot;status&quot;: &quot;ok&quot; &#125;)
-              </span>
-            )}
-            {health.status === "error" && (
-              <span className="font-medium text-destructive">
-                Could not reach backend: {health.message}
-              </span>
-            )}
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            <section aria-label="Leaderboard preview" className="scroll-mt-20">
+              <LeaderboardPreview entries={leaderboard} />
+            </section>
+
+            <section aria-label="Fan chat preview">
+              <FanChatPreview messages={chatMessages} />
+            </section>
+
+            <section aria-label="AI match assistant">
+              <AiAssistant prompts={aiPrompts} sampleResponse={aiSampleResponse} />
+            </section>
+
+            <section aria-label="Profile preview" className="scroll-mt-20">
+              <ProfilePreview />
+            </section>
           </div>
         </div>
-      </div>
-    </main>
+      </main>
+
+      <footer className="border-t border-border/60 bg-[#080d16]">
+        <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="flex items-center gap-3">
+            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <span className="text-sm font-bold">K</span>
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">
+                Krikbuzz <span className="text-primary">Live</span>
+              </p>
+              <p className="text-xs text-muted-foreground">Real-time cricket match centre</p>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-muted-foreground">
+            <a href="#home" className="hover:text-foreground transition-colors">Home</a>
+            <a href="#match" className="hover:text-foreground transition-colors">Matches</a>
+            <a href="#leaderboard" className="hover:text-foreground transition-colors">Leaderboard</a>
+            <a href="#profile" className="hover:text-foreground transition-colors">Profile</a>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            © 2026 Krikbuzz Live. Demo UI.
+          </p>
+        </div>
+      </footer>
+    </div>
   );
 }
