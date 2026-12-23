@@ -2,6 +2,11 @@ import cors from "cors";
 import express, { type Request, type Response } from "express";
 import { env } from "./config/env";
 import { healthRouter } from "./routes/health";
+import { authRouter } from "./routes/auth";
+import { matchesRouter } from "./routes/matches";
+import { meRouter } from "./routes/me";
+import { adminRouter } from "./routes/admin";
+import { errorHandler, notFoundHandler } from "./middleware/error";
 
 export function createApp() {
   const app = express();
@@ -22,10 +27,13 @@ export function createApp() {
   });
 
   app.use("/api", healthRouter);
+  app.use("/api/auth", authRouter);
+  app.use("/api", matchesRouter);
+  app.use("/api", meRouter);
+  app.use("/api/admin", adminRouter);
 
-  app.use((_req: Request, res: Response) => {
-    res.status(404).json({ error: "Not found" });
-  });
+  app.use(notFoundHandler);
+  app.use(errorHandler);
 
   return app;
 }

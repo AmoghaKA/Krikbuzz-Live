@@ -113,6 +113,35 @@ Response:
 { "status": "ok" }
 ```
 
+## Match & Ball Endpoints
+
+- `GET /api/matches` — returns match list with derived scoreboard (`?limit=&offset=`)
+- `GET /api/matches/:id/balls?since=<seq>` — returns `{ "balls": [...] }` with `seq > since`, ascending (`?limit=&offset=` optional)
+  - Demo match ID: `demo` (seeded by `supabase/migrations/0003_demo_match.sql`); UUID lookup also supported.
+
+Run integration tests (requires `DATABASE_URL` and migrations applied):
+
+```powershell
+cd backend
+npm run test:matches
+```
+
+## Authentication Endpoints
+
+- `POST /api/auth/signup` — `{ "email", "password", "name" }` → `{ "token", "user" }` (`role: "fan"`)
+- `POST /api/auth/login` — `{ "email", "password" }` → `{ "token", "user" }`
+- `GET /api/me` — protected (Bearer JWT)
+- `GET /api/admin/ping` — protected, admin-only
+
+Set `DATABASE_URL` and `JWT_SECRET` in `backend/.env` and run `supabase/migrations/0001_init.sql` (and `0002_fan_role.sql` if you applied an earlier version of `0001_init.sql`).
+
+Test the auth flow locally without a database:
+
+```powershell
+cd backend
+npm run test:auth
+```
+
 ## Notes
 
 This is the initial project scaffold. Feature implementation (live scoring, match management, AI insights, etc.) will be layered on top of this foundation.

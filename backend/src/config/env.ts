@@ -2,14 +2,6 @@ import dotenv from "dotenv";
 
 dotenv.config();
 
-function requireEnv(name: string, fallback?: string): string {
-  const value = process.env[name] ?? fallback;
-  if (value === undefined || value === "") {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-  return value;
-}
-
 function parseCorsOrigin(value: string): string | string[] {
   const parts = value
     .split(",")
@@ -26,6 +18,11 @@ export const env = {
   isProduction: nodeEnv === "production",
   port: Number(process.env.PORT ?? 4000),
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN ?? "http://localhost:3000"),
+  databaseUrl: process.env.DATABASE_URL ?? "",
+  jwt: {
+    secret: process.env.JWT_SECRET ?? "dev-only-change-me-please-change-me-32chars",
+    expiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
+  },
   supabase: {
     url: process.env.SUPABASE_URL ?? "",
     anonKey: process.env.SUPABASE_ANON_KEY ?? "",
@@ -42,15 +39,13 @@ export const env = {
  * values so the server can boot before external services are configured.
  */
 export function validateEnv(): void {
-  // PORT must be a valid number in all environments.
   if (!Number.isFinite(env.port) || env.port <= 0) {
     throw new Error("PORT must be a positive number");
   }
 
   if (env.isProduction) {
-    // In production, require real service configuration.
-    requireEnv("SUPABASE_URL");
-    requireEnv("SUPABASE_ANON_KEY");
-    requireEnv("GEMINI_API_KEY");
+    if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required in production");
+    if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required in production");
+    if (env.jwt.secret.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
   }
 }

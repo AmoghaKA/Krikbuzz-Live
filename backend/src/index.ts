@@ -1,10 +1,12 @@
 import http from "http";
 import { createApp } from "./app";
 import { env, validateEnv } from "./config/env";
+import { assertDatabaseConnection } from "./db/pool";
 import { createSocketServer } from "./socket";
 
 async function bootstrap(): Promise<void> {
   validateEnv();
+  await assertDatabaseConnection();
 
   const app = createApp();
   const server = http.createServer(app);
@@ -18,6 +20,15 @@ async function bootstrap(): Promise<void> {
     console.log(`[server] Health check: http://localhost:${env.port}/api/health`);
     console.log(`[server] Environment: ${env.nodeEnv}`);
   });
+
+  const shutdown = () => {
+    console.log("[server] Shutting down...");
+    io.close();
+    server.close(() => process.exit(0));
+  };
+
+  process.once("SIGINT", shutdown);
+  process.once("SIGTERM", shutdown);
 }
 
 bootstrap().catch((error) => {
