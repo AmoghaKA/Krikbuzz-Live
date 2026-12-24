@@ -1,28 +1,68 @@
-import { TrendingUp, BarChart3, Zap } from "lucide-react";
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { TrendingUp, BarChart3, Zap, Target, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import type { Prediction } from "@/lib/demo-data";
+import type { AuthUser, PredictionBucket, PredictionRecord, PredictionSummary } from "@/lib/api-types";
+
+const BUCKETS: { value: PredictionBucket; label: string }[] = [
+  { value: "0-5", label: "0–5 runs" },
+  { value: "6-10", label: "6–10 runs" },
+  { value: "11+", label: "11+ runs" },
+];
 
 export function Predictions({
+  summary,
   predictions,
   insights,
+  nextTarget,
+  user,
+  canPredict = false,
   isLoading = false,
+  error = null,
+  onPredict,
 }: {
-  predictions: Prediction[];
+  summary: PredictionSummary | null;
+  predictions: PredictionRecord[];
   insights: { label: string; value: string }[];
+  nextTarget: { innings: number; over: number } | null;
+  user: AuthUser | null;
+  canPredict?: boolean;
   isLoading?: boolean;
+  error?: string | null;
+  onPredict: (bucket: PredictionBucket) => Promise<void>;
 }) {
-  const a = predictions[0];
-  const b = predictions[1];
+  const [submitting, setSubmitting] = useState<PredictionBucket | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [formSuccess, setFormSuccess] = useState<string | null>(null);
+
+  async function submit(bucket: PredictionBucket) {
+    setFormError(null);
+    setFormSuccess(null);
+    setSubmitting(bucket);
+    try {
+      await onPredict(bucket);
+      setFormSuccess(
+        `Predicted ${bucket} runs for innings ${nextTarget?.innings}, over ${(nextTarget?.over ?? 0) + 1}.`
+      );
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Unable to save prediction.");
+    } finally {
+      setSubmitting(null);
+    }
+  }
 
   return (
     <Card className="border-border/80 bg-card/90">
       <CardHeader className="border-b border-border/60 pb-4">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <CardTitle>Match predictions</CardTitle>
-            <CardDescription className="mt-1">Live win probability & momentum</CardDescription>
+            <CardTitle>Fan predictions</CardTitle>
+            <CardDescription className="mt-1">Predict the next over&apos;s runs &amp; track your picks</CardDescription>
           </div>
           <div className="flex size-9 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <BarChart3 className="size-4" />
@@ -33,50 +73,69 @@ export function Predictions({
         {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-5 w-full" />
-            <Skeleton className="h-4 w-full rounded-full" />
+            <Skeleton className="h-10 w-full rounded-xl" />
             <div className="grid grid-cols-3 gap-3">
               <Skeleton className="h-20 rounded-xl" />
               <Skeleton className="h-20 rounded-xl" />
               <Skeleton className="h-20 rounded-xl" />
             </div>
           </div>
-        ) : !a || !b ? (
-          <div className="py-8 text-center">
-            <p className="font-medium text-foreground">Predictions unavailable</p>
-            <p className="mt-1 text-sm text-muted-foreground">We&apos;ll show win probabilities once the match is underway.</p>
-          </div>
         ) : (
           <>
-            <div>
-              <div className="mb-2 flex items-center justify-between text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="font-semibold text-foreground">{a.team}</span>
-                  <span className="text-lg font-bold text-primary">{a.winProbability}%</span>
+            {nextTarget && (
+              <div className="rounded-xl border border-primary/15 bg-primary/[0.04] p-4">
+                <div className="mb-3 flex items-center gap-2 text-sm font-medium text-foreground">
+                  <Target className="size-4 text-primary" />
+                  Next over prediction
+                  <span className="ml-auto text-xs text-muted-foreground">
+                    Innings {nextTarget.innings} · Over {nextTarget.over + 1}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-lg font-bold text-[#7fb3ff]">{b.winProbability}%</span>
-                  <span className="font-semibold text-foreground">{b.team}</span>
-                </div>
+                {user ? (
+                  canPredict ? (
+                    <div className="flex flex-wrap gap-2">
+                      {BUCKETS.map((bucket) => (
+                        <Button
+                          key={bucket.value}
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={submitting !== null}
+                          className="border-border/80 bg-transparent hover:border-primary/40"
+                          onClick={() => void submit(bucket.value)}
+                        >
+                          {submitting === bucket.value && <Loader2 className="size-3.5 animate-spin" />}
+                          {bucket.label}
+                        </Button>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      Prediction window closed for this over.
+                    </p>
+                  )
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    <Link href="/sign-in" className="font-medium text-primary hover:underline underline-offset-4">
+                      Sign in
+                    </Link>{" "}
+                    to predict runs in the next over and earn leaderboard points.
+                  </p>
+                )}
+                {formError && <p className="mt-2 text-xs text-red-300" role="alert">{formError}</p>}
+                {formSuccess && <p className="mt-2 text-xs text-emerald-300">{formSuccess}</p>}
               </div>
-              <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#1a2740]">
-                <div
-                  className="h-full rounded-l-full bg-primary transition-all duration-700"
-                  style={{ width: `${a.winProbability}%` }}
-                  aria-label={`${a.team} win probability ${a.winProbability}%`}
-                />
-                <div
-                  className="h-full rounded-r-full bg-[#4f8df5] transition-all duration-700"
-                  style={{ width: `${b.winProbability}%` }}
-                  aria-label={`${b.team} win probability ${b.winProbability}%`}
-                />
-              </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Based on current run rate, wickets in hand, and match situation (demo model).
-              </p>
-            </div>
+            )}
 
             <div className="grid gap-3 sm:grid-cols-3">
-              {insights.map((insight, i) => {
+              {(insights.length > 0
+                ? insights
+                : [
+                    { label: "Total picks", value: String(summary?.total_predictions ?? 0) },
+                    { label: "Correct", value: String(summary?.correct_predictions ?? 0) },
+                    { label: "Points", value: String(summary?.total_points ?? 0) },
+                  ]
+              ).map((insight, i) => {
                 const icons = [TrendingUp, Zap, BarChart3];
                 const Icon = icons[i % icons.length];
                 return (
@@ -94,12 +153,63 @@ export function Predictions({
               })}
             </div>
 
-            <div className="rounded-xl border border-primary/15 bg-primary/[0.04] px-4 py-3">
-              <p className="text-sm text-muted-foreground">
-                <span className="font-medium text-primary">Key moment: </span>
-                Pant&apos;s 18.1 six swung the model +6% toward India.
+            {error && (
+              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-red-200" role="alert">
+                {error}
               </p>
-            </div>
+            )}
+
+            {user && summary ? (
+              <>
+                <div className="grid grid-cols-3 gap-3 rounded-xl border border-border/70 bg-white/[0.02] p-4 text-center">
+                  <div>
+                    <p className="text-lg font-semibold text-foreground">{summary.total_predictions}</p>
+                    <p className="text-[11px] text-muted-foreground">Predictions</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-semibold text-foreground">{summary.correct_predictions}</p>
+                    <p className="text-[11px] text-muted-foreground">Correct</p>
+                  </div>
+                  <div>
+                    <p className="text-lg font-semibold text-primary">{summary.total_points}</p>
+                    <p className="text-[11px] text-muted-foreground">Points</p>
+                  </div>
+                </div>
+
+                {predictions.length === 0 ? (
+                  <p className="py-4 text-center text-sm text-muted-foreground">
+                    No predictions yet. Pick a run bucket above to start earning points.
+                  </p>
+                ) : (
+                  <ul className="divide-y divide-border/40 rounded-xl border border-border/70">
+                    {[...predictions].reverse().slice(0, 5).map((p) => (
+                      <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+                        <span className="text-muted-foreground">
+                          Innings {p.innings} · Over {p.over + 1}
+                        </span>
+                        <div className="flex items-center gap-3">
+                          <span className="font-medium text-foreground">{p.bucket} runs</span>
+                          <span
+                            className={cn(
+                              "rounded-md px-2 py-0.5 text-[10px] font-bold uppercase",
+                              p.status === "scored"
+                                ? "bg-primary/15 text-primary"
+                                : "bg-secondary text-muted-foreground"
+                            )}
+                          >
+                            {p.status === "scored" ? `+${p.points} pts` : "pending"}
+                          </span>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Sign in to track your predictions and points for this match.
+              </p>
+            )}
           </>
         )}
       </CardContent>

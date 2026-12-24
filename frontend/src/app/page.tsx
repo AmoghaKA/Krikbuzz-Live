@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react";
 import { Navbar } from "@/components/layout/navbar";
+import { LandingPreview } from "@/components/match/landing-preview";
 import { Button } from "@/components/ui/button";
 
 const features = [
@@ -126,83 +127,7 @@ export default function LandingPage() {
           </div>
 
           {/* Product preview card */}
-          <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-            <div className="absolute -inset-1 rounded-3xl bg-gradient-to-br from-primary/20 via-transparent to-pitch/10 blur-xl" />
-            <div className="relative rounded-2xl border border-border/80 bg-card/90 p-5 shadow-2xl shadow-black/30 backdrop-blur">
-              <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
-                <div>
-                  <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
-                    Live Match
-                  </p>
-                  <p className="mt-1 text-lg font-semibold text-foreground">India vs Australia</p>
-                  <p className="text-sm text-muted-foreground">T20 International · Mumbai</p>
-                </div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-300">
-                  <span className="relative flex size-2">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
-                    <span className="relative inline-flex size-2 rounded-full bg-red-400" />
-                  </span>
-                  LIVE
-                </div>
-              </div>
-
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-muted-foreground">IND</p>
-                    <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">BATTING</span>
-                  </div>
-                  <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                    186<span className="text-muted-foreground">/4</span>
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">18.4 overs · RR 9.96</p>
-                </div>
-                <div className="rounded-xl border border-border/70 bg-background/40 p-4">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-medium text-muted-foreground">AUS</p>
-                    <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">BOWLING</span>
-                  </div>
-                  <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
-                    172<span className="text-muted-foreground">/8</span>
-                  </p>
-                  <p className="mt-1 text-sm text-muted-foreground">20.0 overs · RR 8.60</p>
-                </div>
-              </div>
-
-              <div className="mt-4 rounded-xl border border-border/70 bg-background/40 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Last ball</p>
-                  <span className="font-mono text-xs text-muted-foreground">seq #928</span>
-                </div>
-                <div className="mt-3 flex items-center gap-3">
-                  <div className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
-                    4
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">Boundary through covers</p>
-                    <p className="text-xs text-muted-foreground">Kuldeep Yadav · Adam Zampa · 18.4 ov</p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-4 flex items-center justify-between gap-4 border-t border-border/70 pt-4">
-                <div className="flex -space-x-2">
-                  {["A", "R", "S", "K"].map((letter, i) => (
-                    <div
-                      key={i}
-                      className="flex size-8 items-center justify-center rounded-full border-2 border-card bg-secondary text-[11px] font-semibold text-foreground"
-                    >
-                      {letter}
-                    </div>
-                  ))}
-                  <div className="flex size-8 items-center justify-center rounded-full border-2 border-card bg-primary/15 text-[10px] font-semibold text-primary">
-                    +50
-                  </div>
-                </div>
-                <p className="text-xs text-muted-foreground">Fans watching the live demo</p>
-              </div>
-            </div>
-          </div>
+          <LandingPreview />
         </div>
       </section>
 

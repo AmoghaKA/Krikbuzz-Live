@@ -1,34 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { io } from "socket.io-client";
 import { Commentary } from "@/components/match/commentary";
-import { API_BASE_URL, SOCKET_URL } from "@/lib/config";
+import { matchesApi } from "@/lib/api";
+import type { BallRecord, CommentaryEntry } from "@/lib/api-types";
+import { SOCKET_URL } from "@/lib/config";
 import type { CommentaryBall } from "@/lib/demo-data";
 
-interface LiveBall {
-  id: string;
-  seq: number;
-  over_number: number;
-  ball_number: number;
-  batsman: string;
-  bowler: string;
-  runs: number;
-  extras: number;
-  wickets: number;
-  event_type: string;
-}
-
-interface LiveCommentaryEntry {
-  ball_id: string;
-  match_id: string;
-  seq: number;
-  text: string;
-  source: "gemini" | "fallback";
-  attempts: number;
-}
-
-function toCommentaryBall(entry: LiveCommentaryEntry, ball: LiveBall): CommentaryBall {
+function toCommentaryBall(entry: CommentaryEntry, ball: BallRecord): CommentaryBall {
   const label = `${ball.over_number}.${ball.ball_number}`;
   const kind: CommentaryBall["kind"] =
     ball.wickets > 0
@@ -68,53 +48,77 @@ function toCommentaryBall(entry: LiveCommentaryEntry, ball: LiveBall): Commentar
 
 /** Streams the AI-generated one-line commentary produced by the backend worker. */
 export function LiveCommentary({ matchId = "demo" }: { matchId?: string }) {
-  const [entries, setEntries] = useState<LiveCommentaryEntry[]>([]);
-  const [ballsById, setBallsById] = useState<Record<string, LiveBall>>({});
+  const [entries, setEntries] = useState<CommentaryEntry[]>([]);
+  const [ballsById, setBallsById] = useState<Record<string, BallRecord>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const ballFetchRef = useRef<Set<string>>(new Set());
+  const ballsByIdRef = useRef<Record<string, BallRecord>>({});
+
+  useEffect(() => {
+    ballsByIdRef.current = ballsById;
+  }, [ballsById]);
 
   useEffect(() => {
     let active = true;
-    const id = encodeURIComponent(matchId);
-    Promise.all([
-      fetch(`${API_BASE_URL}/api/matches/${id}/commentary?limit=30`),
-      fetch(`${API_BASE_URL}/api/matches/${id}/balls?limit=30`),
-    ])
-      .then(async ([commentaryRes, ballsRes]) => {
-        if (!commentaryRes.ok || !ballsRes.ok) throw new Error("Failed to load commentary");
-        const [commentaryData, ballsData] = await Promise.all([
-          commentaryRes.json() as Promise<{ commentary?: LiveCommentaryEntry[] }>,
-          ballsRes.json() as Promise<{ balls?: LiveBall[] }>,
-        ]);
+    const abort = new AbortController();
+    setIsLoading(true);
+
+    (async () => {
+      try {
+        const commentaryData = await matchesApi.commentary(matchId, { limit: 30 }, { signal: abort.signal });
+        const loaded = commentaryData.commentary ?? [];
+        const latestSeq = loaded.at(-1)?.seq ?? 0;
+        // Commentary entries reference the most recent deliveries: fetch the
+        // matching balls by sequence, not the first N balls of the match.
+        const ballsData = await matchesApi.balls(
+          matchId,
+          latestSeq > 0 ? { since: Math.max(0, latestSeq - 40), limit: 100 } : { limit: 100 },
+          { signal: abort.signal }
+        );
         if (!active) return;
-        setEntries(commentaryData.commentary ?? []);
-        const map: Record<string, LiveBall> = {};
-        for (const ball of ballsData.balls ?? []) map[ball.id] = ball;
+        setEntries(loaded);
+        const map: Record<string, BallRecord> = {};
+        for (const ball of ballsData.balls) map[ball.id] = ball;
         setBallsById(map);
         setError(null);
-      })
-      .catch(() => {
-        if (active) setError("Could not load commentary");
-      })
-      .finally(() => {
+      } catch {
+        if (active && !abort.signal.aborted) setError("Could not load commentary");
+      } finally {
         if (active) setIsLoading(false);
-      });
+      }
+    })();
+
     return () => {
       active = false;
+      abort.abort();
     };
   }, [matchId]);
 
   useEffect(() => {
     const socket = io(SOCKET_URL, { transports: ["websocket", "polling"] });
-    socket.on("ball", (payload: { match_id?: string; ball?: LiveBall }) => {
+    socket.on("ball", (payload: { match_id?: string; ball?: BallRecord }) => {
       if (payload.match_id !== matchId || !payload.ball) return;
       setBallsById((prev) => ({ ...prev, [payload.ball!.id]: payload.ball! }));
     });
-    socket.on("commentary", (entry: LiveCommentaryEntry) => {
-      if (entry.match_id !== matchId) return;
+    socket.on("commentary", (entry: CommentaryEntry) => {
+      if (entry.match_id && entry.match_id !== matchId) return;
       setEntries((prev) =>
         prev.some((e) => e.ball_id === entry.ball_id) ? prev : [...prev, entry].slice(-30)
       );
+      // Ensure the ball record is available even if commentary arrives first.
+      if (!ballsByIdRef.current[entry.ball_id] && !ballFetchRef.current.has(entry.ball_id)) {
+        ballFetchRef.current.add(entry.ball_id);
+        void matchesApi
+          .balls(matchId, { since: Math.max(0, entry.seq - 1), limit: 2 })
+          .then((data) => {
+            const ball = data.balls.find((b) => b.id === entry.ball_id);
+            if (ball) setBallsById((current) => ({ ...current, [ball.id]: ball }));
+          })
+          .catch(() => {
+            ballFetchRef.current.delete(entry.ball_id);
+          });
+      }
     });
     return () => {
       socket.disconnect();

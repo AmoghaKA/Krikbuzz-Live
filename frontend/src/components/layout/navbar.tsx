@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, LogOut, Menu, Trophy, User, X, Radio, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { clearAuth, getStoredAuth, type AuthUser } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { clearAuth, getStoredUser, subscribeAuth, type AuthUser } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -23,16 +22,8 @@ export function Navbar() {
 
   // Read browser-only auth session after mount to avoid hydration mismatches.
   useEffect(() => {
-    const sync = () => setUser(getStoredAuth()?.user ?? null);
-    sync();
-    window.addEventListener("storage", sync);
-    const { data: { subscription } } = supabase
-      ? supabase.auth.onAuthStateChange(sync)
-      : { data: { subscription: null } };
-    return () => {
-      window.removeEventListener("storage", sync);
-      subscription?.unsubscribe();
-    };
+    setUser(getStoredUser());
+    return subscribeAuth(setUser);
   }, []);
 
   async function handleSignOut() {

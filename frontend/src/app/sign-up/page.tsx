@@ -6,8 +6,8 @@ import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Loader2, Shield, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { API_BASE_URL } from "@/lib/config";
-import { storeAuth, type AuthSession } from "@/lib/auth";
+import { authApi } from "@/lib/api";
+import { storeAuth } from "@/lib/auth";
 
 export default function SignUpPage() {
   const router = useRouter();
@@ -28,35 +28,12 @@ export default function SignUpPage() {
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/signup`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password }),
-      });
-      const data = (await res.json().catch(() => null)) as
-        | AuthSession
-        | { error?: string }
-        | null;
-
-      if (!res.ok) {
-        const message =
-          data && typeof data === "object" && "error" in data && typeof data.error === "string"
-            ? data.error
-            : "Unable to create account. Please try again.";
-        setError(message);
-        return;
-      }
-
-      if (!data || !("token" in data) || !("user" in data)) {
-        setError("Unexpected response from server.");
-        return;
-      }
-
-      await storeAuth(data as AuthSession);
+      const session = await authApi.signup({ name, email, password });
+      await storeAuth(session);
       router.push("/match");
       router.refresh();
-    } catch {
-      setError("Could not reach the server. Make sure the backend is running.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reach the server.");
     } finally {
       setLoading(false);
     }

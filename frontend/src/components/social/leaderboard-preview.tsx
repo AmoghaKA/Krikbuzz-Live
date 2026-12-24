@@ -1,16 +1,33 @@
-import { Trophy, ArrowUpRight, Minus, TrendingUp, TrendingDown } from "lucide-react";
+import { Trophy, ArrowUpRight, Minus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import type { LeaderboardEntry } from "@/lib/demo-data";
+import type { LeaderboardRow } from "@/lib/api-types";
 
-function TrendIcon({ trend }: { trend: LeaderboardEntry["trend"] }) {
-  if (trend === "up") return <TrendingUp className="size-3.5 text-emerald-400" />;
-  if (trend === "down") return <TrendingDown className="size-3.5 text-[#ff7a86]" />;
-  return <Minus className="size-3.5 text-muted-foreground" />;
+function initials(name: string): string {
+  return name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join("");
 }
 
-export function LeaderboardPreview({ entries }: { entries: LeaderboardEntry[] }) {
+function accuracy(entry: LeaderboardRow): string {
+  if (entry.total_predictions === 0) return "—";
+  return `${Math.round((entry.correct_predictions / entry.total_predictions) * 100)}%`;
+}
+
+export function LeaderboardPreview({
+  entries,
+  isLoading = false,
+  error = null,
+}: {
+  entries: LeaderboardRow[];
+  isLoading?: boolean;
+  error?: string | null;
+}) {
   return (
     <Card id="leaderboard" className="border-border/80 bg-card/90">
       <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border/60 pb-4">
@@ -19,24 +36,37 @@ export function LeaderboardPreview({ entries }: { entries: LeaderboardEntry[] })
             <Trophy className="size-4 text-primary" />
             Leaderboard
           </CardTitle>
-          <CardDescription className="mt-1">Top predictors this tournament</CardDescription>
+          <CardDescription className="mt-1">Top predictors for this match</CardDescription>
         </div>
-        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-          View all
-          <ArrowUpRight className="size-4" />
+        <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground" asChild>
+          <a href="#predictions">
+            Predict
+            <ArrowUpRight className="size-4" />
+          </a>
         </Button>
       </CardHeader>
       <CardContent className="p-0">
-        {entries.length === 0 ? (
+        {isLoading ? (
+          <div className="space-y-3 p-5">
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-10 w-full" />
+          </div>
+        ) : error ? (
+          <div className="px-6 py-10 text-center">
+            <p className="font-medium text-foreground">Leaderboard unavailable</p>
+            <p className="mt-1 text-sm text-muted-foreground">{error}</p>
+          </div>
+        ) : entries.length === 0 ? (
           <div className="px-6 py-10 text-center">
             <p className="font-medium text-foreground">No rankings yet</p>
             <p className="mt-1 text-sm text-muted-foreground">Make predictions to appear on the leaderboard.</p>
           </div>
         ) : (
           <ul className="divide-y divide-border/40">
-            {entries.map((entry) => (
+            {entries.slice(0, 10).map((entry) => (
               <li
-                key={entry.rank}
+                key={entry.user_id}
                 className={cn(
                   "flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.02]",
                   entry.rank === 1 && "bg-primary/[0.04]"
@@ -59,16 +89,16 @@ export function LeaderboardPreview({ entries }: { entries: LeaderboardEntry[] })
                   )}
                 </div>
                 <div className="flex size-9 items-center justify-center rounded-full border border-border/80 bg-secondary text-xs font-semibold text-foreground">
-                  {entry.avatar}
+                  {initials(entry.name)}
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-foreground">{entry.name}</p>
-                  <p className="text-xs text-muted-foreground">{entry.accuracy} accuracy</p>
+                  <p className="text-xs text-muted-foreground">{accuracy(entry)} accuracy</p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <TrendIcon trend={entry.trend} />
+                  <Minus className="size-3.5 text-muted-foreground" aria-hidden="true" />
                   <div className="text-right">
-                    <p className="text-sm font-semibold text-foreground">{entry.points.toLocaleString()}</p>
+                    <p className="text-sm font-semibold text-foreground">{entry.total_points.toLocaleString()}</p>
                     <p className="text-[10px] tracking-wide text-muted-foreground uppercase">pts</p>
                   </div>
                 </div>

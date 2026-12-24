@@ -14,7 +14,7 @@ Krikbuzz Live is a production-oriented cricket live scoring platform built as a 
 **Backend**
 - Node.js + Express.js
 - TypeScript
-- Socket.IO (WebSocket transport with polling fallback)
+- Socket.IO (chat, commentary, scoreboard events) + native `ws` (ball stream with sequence replay)
 
 **Database**
 - Supabase PostgreSQL
@@ -51,7 +51,7 @@ Copy-Item frontend\.env.example frontend\.env.local
 Then fill in the values:
 
 - `backend/.env`: Supabase and Gemini credentials (and optional server/CORS overrides).
-- `frontend/.env.local`: API and Socket.IO URLs (defaults work for local development).
+- `frontend/.env.local`: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_SOCKET_URL` (defaults work for local development).
 
 > Never commit real secrets. Only `.env.example` files are tracked.
 
@@ -84,6 +84,18 @@ npm run dev
 - Frontend: http://localhost:3000
 - Backend API: http://localhost:4000
 - Health check: http://localhost:4000/api/health
+
+## Frontend ↔ Backend Integration
+
+The Next.js app is wired to the live Express APIs and Supabase PostgreSQL data — no hardcoded scores, standings, or fan counts:
+
+- `frontend/src/lib/api.ts` provides typed service functions (`authApi`, `matchesApi`, `predictionsApi`, `chatApi`, `askApi`) around `apiFetch`, which attaches the current Supabase access token as a Bearer header and exposes `buildBallSocketUrl` for `/ws`.
+- `frontend/src/lib/auth.ts` uses the Supabase session as the single JWT source (`subscribeAuth`, `getAccessToken`, `getStoredUser`); the browser cache holds only non-sensitive profile data, never tokens or the service-role key.
+- `frontend/src/lib/use-live-match.ts` initializes the scoreboard from `GET /api/matches` and a recent ball window (`GET /api/matches/:id/balls?since=&limit=200`, anchored to the latest persisted commentary sequence to keep startup fast on long-running matches), then subscribes to native `/ws?matchId=demo&since=<seq>`.
+- On disconnect/reconnect, the hook reconnects using the **last successfully processed `seq`**. Ordered `/ws` replay plus `healGap` (`/balls?since=`) fills missed deliveries before live messages resume, and `applyBallToScoreboard` updates the scoreboard immediately on each new ball.
+- Socket.IO retains `ball`, `scoreboard`, `commentary`, `chat:message`, and `innings_switch` events for the match centre, live commentary stream, and authenticated fan chat (`chat:join` / `chat:leave` with `{ matchId }`).
+- `frontend/src/lib/stats.ts` derives hero stats, batting/bowling cards, and run-rate values from the real delivery records; predictions, leaderboard, profile, and landing panels all render database-backed values with loading, empty, and error states.
+- Prediction targets use the backend's 0-based `over_number` and display 1-based over labels; the form submits the first unstarted over (one past the last delivery in the current innings) and surfaces server validation such as a closed prediction window (`409`).
 
 ## Backend Scripts
 
@@ -143,10 +155,12 @@ The backend automatically starts a singleton simulator for the `demo` match on b
 - Every delivery gets a strictly increasing, gap-free `seq` allocated inside a `SELECT ... FOR UPDATE` transaction on the match row plus a transaction-scoped PostgreSQL advisory lock (`pg_try_advisory_xact_lock`), so multiple backend processes cannot double-emit.
 - Latest `seq`, innings, over and ball state are recovered from PostgreSQL on every tick, so restarts continue seamlessly.
 - Innings switch on all out (10 wickets), 20 overs, or chase target reached; innings 1→2→3→4… alternates batting teams while `seq` keeps increasing forever (requires `supabase/migrations/0004_simulator_innings.sql`).
-- Each delivery is committed to PostgreSQL **before** Socket.IO broadcasts:
-  - `ball`: `{ match_id, ball, scoreboard, current_innings }`
-  - `scoreboard`: `{ match_id, scoreboard, current_innings }`
-  - `innings_switch`: `{ match_id, previous_innings, current_innings, scoreboard }`
+- Each delivery is committed to PostgreSQL **before** realtime broadcasts:
+  - native `/ws`: `{ "type": "ball", "seq": N, "ball": { ... } }` (ordered replay + live)
+  - Socket.IO `ball`: `{ match_id, ball, scoreboard, current_innings }`
+  - Socket.IO `scoreboard`: `{ match_id, scoreboard, current_innings }`
+  - Socket.IO `commentary`: `{ ball_id, match_id, seq, text, source, attempts }`
+  - Socket.IO `innings_switch`: `{ match_id, previous_innings, current_innings, scoreboard }`
 
 ## AI Ball Commentary (Gemini)
 
@@ -218,7 +232,7 @@ npm run test:chat
 
 ## Predictions
 
-- `POST /api/matches/:id/predictions` — Bearer Supabase access token required; body `{ "innings": 1, "over": 5, "bucket": "6-10" }` (buckets `0-5`, `6-10`, `11+`). One prediction per fan per innings/over; closes when the over starts.
+- `POST /api/matches/:id/predictions` — Bearer Supabase access token required; body `{ "innings": 1, "over": 5, "bucket": "6-10" }` (`over` is 0-based, matching `balls.over_number`; buckets `0-5`, `6-10`, `11+`). One prediction per fan per innings/over; closes as soon as any delivery exists for that over (`409`).
 - `GET /api/matches/:id/predictions` and `GET /api/matches/:id/leaderboard` — history and ranked leaderboard (10 correct, 3 adjacent, 0 otherwise; consistent tie-breaking).
 
 ## Authentication (Supabase Auth)

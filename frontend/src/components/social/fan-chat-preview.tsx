@@ -7,9 +7,9 @@ import { Send, MessageCircle, Users, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { API_BASE_URL, SOCKET_URL } from "@/lib/config";
-import { getAccessToken, getStoredAuth } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { SOCKET_URL } from "@/lib/config";
+import { matchesApi } from "@/lib/api";
+import { subscribeAuth } from "@/lib/auth";
 
 export interface LiveChatMessage {
   id: string;
@@ -42,29 +42,19 @@ export function FanChatPreview({ matchId = "demo" }: FanChatPreviewProps) {
 
   // Read browser-only auth session after mount to avoid hydration mismatches.
   useEffect(() => {
-    const sync = () => {
-      const auth = getStoredAuth();
-      setCurrentUserId(auth?.user?.id ?? null);
-      setIsSignedIn(Boolean(auth));
-    };
-    sync();
-    window.addEventListener("storage", sync);
-    const { data: { subscription } } = supabase
-      ? supabase.auth.onAuthStateChange(sync)
-      : { data: { subscription: null } };
-    return () => {
-      window.removeEventListener("storage", sync);
-      subscription?.unsubscribe();
-    };
+    return subscribeAuth((user) => {
+      setCurrentUserId(user?.id ?? null);
+      setIsSignedIn(Boolean(user));
+    });
   }, []);
 
   // Load recent chat history from PostgreSQL.
   useEffect(() => {
     let active = true;
-    fetch(`${API_BASE_URL}/api/matches/${encodeURIComponent(matchId)}/chat?limit=100`)
-      .then((res) => (res.ok ? res.json() : Promise.reject(new Error("Failed to load chat"))))
-      .then((data: { messages?: LiveChatMessage[] }) => {
-        if (active && Array.isArray(data.messages)) setMessages(data.messages);
+    matchesApi
+      .chat(matchId)
+      .then((data) => {
+        if (active) setMessages(data.messages ?? []);
       })
       .catch(() => {
         if (active) setError("Could not load chat history.");
@@ -107,8 +97,7 @@ export function FanChatPreview({ matchId = "demo" }: FanChatPreviewProps) {
     const text = value.trim();
     if (!text || sending) return;
 
-    const token = await getAccessToken();
-    if (!token) {
+    if (!isSignedIn) {
       setError("Sign in to join the live conversation.");
       return;
     }
@@ -116,29 +105,13 @@ export function FanChatPreview({ matchId = "demo" }: FanChatPreviewProps) {
     setError(null);
     setSending(true);
     try {
-      const res = await fetch(`${API_BASE_URL}/api/matches/${encodeURIComponent(matchId)}/chat`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({ text }),
-      });
-      const data = (await res.json().catch(() => null)) as
-        | { message?: LiveChatMessage; error?: string }
-        | null;
-      if (!res.ok) {
-        setError(data?.error ?? "Unable to send message.");
-        return;
-      }
-      if (data?.message) {
-        setMessages((prev) =>
-          prev.some((m) => m.id === data.message!.id) ? prev : [...prev, data.message!]
-        );
-      }
+      const data = await matchesApi.sendChat(matchId, text);
+      setMessages((prev) =>
+        prev.some((m) => m.id === data.message.id) ? prev : [...prev, data.message]
+      );
       setValue("");
-    } catch {
-      setError("Could not reach the server. Make sure the backend is running.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to send message.");
     } finally {
       setSending(false);
     }

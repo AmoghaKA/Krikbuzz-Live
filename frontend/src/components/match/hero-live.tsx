@@ -2,8 +2,29 @@ import { MapPin, Clock, Flame } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { Match } from "@/lib/demo-data";
+import type { HeroStats } from "@/lib/stats";
+import type { ConnectionState } from "@/lib/use-live-match";
 
-export function HeroLive({ match }: { match: Match }) {
+const CONNECTION_LABELS: Record<ConnectionState, string> = {
+  connecting: "Connecting to live feed",
+  live: "Live feed connected",
+  reconnecting: "Reconnecting — recovering missed balls",
+  offline: "Feed offline",
+};
+
+export function HeroLive({
+  match,
+  heroStats,
+  connection = "connecting",
+}: {
+  match: Match;
+  heroStats?: HeroStats | null;
+  connection?: ConnectionState;
+}) {
+  const target = heroStats?.target;
+  const need = heroStats?.need;
+  const ballsRemaining = heroStats?.ballsRemaining;
+
   return (
     <section
       id="home"
@@ -25,7 +46,7 @@ export function HeroLive({ match }: { match: Match }) {
                   <span className="absolute inline-flex h-full w-full animate-pulse-live rounded-full bg-[#ff5a6a]" />
                   <span className="relative inline-flex size-2 rounded-full bg-[#ff5a6a]" />
                 </span>
-                Live Now
+                {match.status === "live" ? "Live Now" : `Match ${match.status}`}
               </Badge>
               <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 {match.tournament}
@@ -46,8 +67,8 @@ export function HeroLive({ match }: { match: Match }) {
             </h1>
 
             <p className="mt-4 max-w-2xl text-base leading-7 text-muted-foreground sm:text-lg">
-              A thriller in Mumbai. <span className="text-foreground font-medium">{match.need}</span>. 
-              Kohli is set and the chase is on — every ball matters.
+              <span className="text-foreground font-medium">{match.need}</span>. Every delivery
+              updates directly from the live match database.
             </p>
 
             <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
@@ -58,7 +79,7 @@ export function HeroLive({ match }: { match: Match }) {
               <span className="hidden h-4 w-px bg-border sm:block" />
               <span className="inline-flex items-center gap-2">
                 <Flame className="size-4 text-[#ff8a4c]" />
-                Win predictor: <span className="font-semibold text-primary">IND 68%</span>
+                {CONNECTION_LABELS[connection]}
               </span>
             </div>
 
@@ -75,22 +96,28 @@ export function HeroLive({ match }: { match: Match }) {
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:w-[340px]">
             <div className="rounded-2xl border border-border/80 bg-card/70 p-4 backdrop-blur">
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">Target</p>
-              <p className="mt-2 text-2xl font-bold text-foreground">{match.teamB.runs + 1}</p>
+              <p className="mt-2 text-2xl font-bold text-foreground">{target ?? "—"}</p>
               <p className="mt-1 text-xs text-muted-foreground">to win</p>
             </div>
             <div className="rounded-2xl border border-primary/20 bg-primary/[0.06] p-4">
               <p className="text-xs font-medium tracking-wide text-primary/80 uppercase">Need</p>
-              <p className="mt-2 text-2xl font-bold text-primary">7</p>
-              <p className="mt-1 text-xs text-muted-foreground">off 9 balls</p>
+              <p className="mt-2 text-2xl font-bold text-primary">{need ?? "—"}</p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                {ballsRemaining !== null ? `off ${ballsRemaining} balls` : "runs"}
+              </p>
             </div>
             <div className="rounded-2xl border border-border/80 bg-card/70 p-4 backdrop-blur">
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">CRR</p>
-              <p className="mt-2 text-2xl font-bold text-foreground">{match.teamA.runRate}</p>
+              <p className="mt-2 text-2xl font-bold text-foreground">
+                {heroStats?.currentRunRate ?? "0.00"}
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">runs / over</p>
             </div>
             <div className="rounded-2xl border border-border/80 bg-card/70 p-4 backdrop-blur">
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">REQ</p>
-              <p className="mt-2 text-2xl font-bold text-foreground">4.67</p>
+              <p className="mt-2 text-2xl font-bold text-foreground">
+                {heroStats?.requiredRunRate ?? "—"}
+              </p>
               <p className="mt-1 text-xs text-muted-foreground">runs / over</p>
             </div>
           </div>

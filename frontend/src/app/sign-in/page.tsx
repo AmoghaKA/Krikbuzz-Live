@@ -6,9 +6,8 @@ import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Loader2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { API_BASE_URL } from "@/lib/config";
-import { storeAuth, type AuthSession, type AuthUser } from "@/lib/auth";
-import { supabase } from "@/lib/supabase";
+import { authApi } from "@/lib/api";
+import { storeAuth } from "@/lib/auth";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -22,68 +21,13 @@ export default function SignInPage() {
     setError(null);
     setLoading(true);
     try {
-      let session: AuthSession | null = null;
-
-      if (supabase) {
-        // Primary path: authenticate directly with Supabase Auth (auto-managed session + token refresh).
-        const { data, error: authError } = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (!authError && data.session) {
-          // Load the application profile (role is stored in PostgreSQL).
-          const res = await fetch(`${API_BASE_URL}/api/auth/session`, {
-            method: "POST",
-            headers: { Authorization: `Bearer ${data.session.access_token}` },
-          });
-          const profile = (await res.json().catch(() => null)) as
-            | { token?: string; user?: AuthUser; error?: string }
-            | null;
-          if (!res.ok || !profile?.user) {
-            setError(profile?.error || "Unable to load your profile. Please try again.");
-            return;
-          }
-          session = {
-            token: data.session.access_token,
-            refresh_token: data.session.refresh_token,
-            user: profile.user,
-          };
-        }
-      }
-
-      if (!session) {
-        // Backend login also backfills pre-Supabase accounts into Supabase Auth
-        // on first sign-in and returns a real Supabase session.
-        const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password }),
-        });
-        const data = (await res.json().catch(() => null)) as
-          | AuthSession
-          | { error?: string }
-          | null;
-
-        if (!res.ok) {
-          const message =
-            data && typeof data === "object" && "error" in data && typeof data.error === "string"
-              ? data.error
-              : "Unable to sign in. Please try again.";
-          setError(message);
-          return;
-        }
-        if (!data || !("token" in data) || !("user" in data)) {
-          setError("Unexpected response from server.");
-          return;
-        }
-        session = data as AuthSession;
-      }
-
+      // Backend login returns a real Supabase session plus the PostgreSQL profile/role.
+      const session = await authApi.login({ email, password });
       await storeAuth(session);
       router.push("/match");
       router.refresh();
-    } catch {
-      setError("Could not reach the server. Make sure the backend is running.");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not reach the server.");
     } finally {
       setLoading(false);
     }
@@ -219,15 +163,17 @@ export default function SignInPage() {
                 <div className="mt-10 rounded-2xl border border-border/70 bg-background/50 p-5">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-medium text-foreground">India vs Australia</p>
-                      <p className="text-xs text-muted-foreground">Live demo match</p>
+                      <p className="text-sm font-medium text-foreground">Live demo match</p>
+                      <p className="text-xs text-muted-foreground">Real-time PostgreSQL score feed</p>
                     </div>
                     <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-300">
                       <span className="size-1.5 rounded-full bg-red-400" />
                       LIVE
                     </span>
                   </div>
-                  <p className="mt-4 font-mono text-2xl font-bold text-foreground">186/4 <span className="text-sm font-normal text-muted-foreground">(18.4 ov)</span></p>
+                  <p className="mt-4 text-xs leading-5 text-muted-foreground">
+                    Every delivery, score, and prediction comes straight from the live database.
+                  </p>
                 </div>
               </div>
             </div>

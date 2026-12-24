@@ -5,7 +5,7 @@ import { Sparkles, Send, Bot, User, LoaderCircle } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { API_BASE_URL } from "@/lib/config";
+import { matchesApi } from "@/lib/api";
 import type { AiPrompt } from "@/lib/demo-data";
 
 interface Exchange {
@@ -32,16 +32,10 @@ export function AiAssistant({
 
     let answer: string;
     try {
-      const res = await fetch(`${API_BASE_URL}/api/matches/${encodeURIComponent(matchId)}/ask`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: q }),
-      });
-      if (!res.ok) throw new Error("request failed");
-      const data = (await res.json()) as { answer?: string };
+      const data = await matchesApi.ask(matchId, q);
       answer = typeof data.answer === "string" ? data.answer : "That information is unavailable right now.";
-    } catch {
-      answer = "Couldn't reach the match assistant. Please try again.";
+    } catch (err) {
+      answer = err instanceof Error ? err.message : "Couldn't reach the match assistant. Please try again.";
     }
 
     setExchanges((prev) => [...prev.slice(-4), { question: q, answer }]);

@@ -1,8 +1,11 @@
 import { TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import type { Match } from "@/lib/demo-data";
+import type { HeroStats } from "@/lib/stats";
+import type { ConnectionState } from "@/lib/use-live-match";
 
 function TeamRow({
   name,
@@ -59,7 +62,17 @@ function TeamRow({
   );
 }
 
-export function Scorecard({ match }: { match: Match }) {
+export function Scorecard({
+  match,
+  heroStats,
+  connection = "connecting",
+  isLoading = false,
+}: {
+  match: Match;
+  heroStats?: HeroStats | null;
+  connection?: ConnectionState;
+  isLoading?: boolean;
+}) {
   return (
     <Card className="overflow-hidden border-border/80 bg-card/90">
       <CardHeader className="flex flex-row items-start justify-between gap-4 border-b border-border/60 pb-4">
@@ -70,9 +83,11 @@ export function Scorecard({ match }: { match: Match }) {
                 <span className="absolute inline-flex h-full w-full animate-pulse-live rounded-full bg-[#ff5a6a]" />
                 <span className="relative inline-flex size-1.5 rounded-full bg-[#ff5a6a]" />
               </span>
-              LIVE
+              {match.status === "live" ? "LIVE" : match.status.toUpperCase()}
             </Badge>
-            <span className="text-xs text-muted-foreground">{match.statusText}</span>
+            <span className="text-xs text-muted-foreground">
+              {connection === "live" ? match.statusText : `${match.statusText} · ${connection}`}
+            </span>
           </div>
           <CardTitle className="text-lg sm:text-xl">Scorecard</CardTitle>
           <p className="mt-1 text-sm text-muted-foreground">{match.tournament}</p>
@@ -81,40 +96,50 @@ export function Scorecard({ match }: { match: Match }) {
           <p className="text-[10px] font-medium tracking-wide text-muted-foreground uppercase">Run rate</p>
           <p className="mt-1 flex items-center gap-1 text-sm font-semibold text-primary">
             <TrendingUp className="size-3.5" />
-            {match.teamA.runRate}
+            {heroStats?.currentRunRate ?? "0.00"}
           </p>
         </div>
       </CardHeader>
       <CardContent className="space-y-3 p-4 sm:p-5">
-        <TeamRow
-          name={match.teamA.name}
-          short={match.teamA.short}
-          flag={match.teamA.flag}
-          runs={match.teamA.runs}
-          wickets={match.teamA.wickets}
-          overs={match.teamA.overs}
-          runRate={match.teamA.runRate}
-          active={match.battingTeam === "A"}
-        />
-        <TeamRow
-          name={match.teamB.name}
-          short={match.teamB.short}
-          flag={match.teamB.flag}
-          runs={match.teamB.runs}
-          wickets={match.teamB.wickets}
-          overs={match.teamB.overs}
-          runRate={match.teamB.runRate}
-          active={match.battingTeam === "B"}
-        />
+        {isLoading ? (
+          <div className="space-y-3">
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-12 rounded-xl" />
+          </div>
+        ) : (
+          <>
+            <TeamRow
+              name={match.teamA.name}
+              short={match.teamA.short}
+              flag={match.teamA.flag}
+              runs={match.teamA.runs}
+              wickets={match.teamA.wickets}
+              overs={match.teamA.overs}
+              runRate={match.teamA.runRate}
+              active={match.battingTeam === "A"}
+            />
+            <TeamRow
+              name={match.teamB.name}
+              short={match.teamB.short}
+              flag={match.teamB.flag}
+              runs={match.teamB.runs}
+              wickets={match.teamB.wickets}
+              overs={match.teamB.overs}
+              runRate={match.teamB.runRate}
+              active={match.battingTeam === "B"}
+            />
 
-        <div className="mt-2 rounded-xl border border-primary/15 bg-primary/[0.05] px-4 py-3">
-          <p className="text-sm font-medium text-foreground">
-            <span className="text-primary">Match situation: </span>
-            {match.need}
-          </p>
-        </div>
+            <div className="mt-2 rounded-xl border border-primary/15 bg-primary/[0.05] px-4 py-3">
+              <p className="text-sm font-medium text-foreground">
+                <span className="text-primary">Match situation: </span>
+                {match.need}
+              </p>
+            </div>
 
-        <p className="px-1 text-xs text-muted-foreground">{match.toss}</p>
+            <p className="px-1 text-xs text-muted-foreground">{match.toss}</p>
+          </>
+        )}
       </CardContent>
     </Card>
   );
