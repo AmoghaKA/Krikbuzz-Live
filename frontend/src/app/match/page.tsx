@@ -3,7 +3,7 @@ import { HeroLive } from "@/components/match/hero-live";
 import { Scorecard } from "@/components/match/scorecard";
 import { BattingStats } from "@/components/match/batting-stats";
 import { BowlingStats } from "@/components/match/bowling-stats";
-import { Commentary } from "@/components/match/commentary";
+import { LiveCommentary } from "@/components/match/live-commentary";
 import { Predictions } from "@/components/match/predictions";
 import { LeaderboardPreview } from "@/components/social/leaderboard-preview";
 import { FanChatPreview } from "@/components/social/fan-chat-preview";
@@ -13,7 +13,6 @@ import {
   liveMatch,
   battingStats,
   bowlingStats,
-  commentary,
   predictions,
   predictionInsights,
   leaderboard,
@@ -58,7 +57,7 @@ export default function MatchPage() {
             </section>
 
             <section aria-label="Ball by ball commentary" className="scroll-mt-20">
-              <Commentary balls={commentary} />
+              <LiveCommentary matchId="demo" />
             </section>
 
             <section aria-label="Match predictions">

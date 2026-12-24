@@ -226,3 +226,77 @@ matchesRouter.get("/matches/:id/balls", async (req: Request, res: Response) => {
     res.status(500).json({ error: "Internal server error" });
   }
 });
+
+/**
+ * GET /api/matches/:id/commentary?since=<seq>&limit=<n>
+ * Returns persisted one-line commentary in ball sequence order.
+ */
+matchesRouter.get("/matches/:id/commentary", async (req: Request, res: Response) => {
+  try {
+    if (!env.databaseUrl) {
+      res.status(503).json({ error: "Database is not configured. Set DATABASE_URL." });
+      return;
+    }
+
+    const rawId = req.params.id;
+    const matchIdParam = Array.isArray(rawId) ? rawId[0] : rawId;
+    if (typeof matchIdParam !== "string" || !ID_PATTERN.test(matchIdParam)) {
+      res.status(400).json({ error: "Invalid match ID" });
+      return;
+    }
+
+    const sinceResult = parseNonNegativeInt(req.query.since, "since", 2147483647);
+    if ("error" in sinceResult) {
+      res.status(400).json({ error: sinceResult.error });
+      return;
+    }
+    const limitResult = parsePositiveInt(req.query.limit, "limit", 200, 100);
+    if ("error" in limitResult) {
+      res.status(400).json({ error: limitResult.error });
+      return;
+    }
+
+    const matchResult = await pool.query<MatchRow>(
+      `select id, public_id, team1, team2, status, current_innings, created_at
+       from public.matches
+       where public_id = $1 or id::text = $1
+       limit 1`,
+      [matchIdParam]
+    );
+    const match = matchResult.rows[0];
+    if (!match) {
+      res.status(404).json({ error: "Match not found" });
+      return;
+    }
+
+    const rows = await pool.query<{
+      ball_id: string;
+      seq: number;
+      text: string;
+      source: string;
+      attempts: number;
+      created_at: Date | string;
+    }>(
+      `with recent as (
+         select c.ball_id, b.seq, c.text, c.source, c.attempts, c.created_at
+         from public.ball_commentary c
+         join public.balls b on b.id = c.ball_id
+         where b.match_id = $1 and ($2 = 0 or b.seq > $2)
+         order by b.seq desc
+         limit $3
+       )
+       select * from recent order by seq asc`,
+      [match.id, sinceResult.value, limitResult.value]
+    );
+
+    res.status(200).json({ commentary: rows.rows });
+  } catch (err) {
+    if (isDbUnavailableError(err)) {
+      console.error("[matches] commentary DB unavailable:", err);
+      res.status(503).json({ error: "Database unavailable. Check DATABASE_URL." });
+      return;
+    }
+    console.error("[matches] commentary error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});

@@ -99,6 +99,7 @@ From `backend/`:
 - `npm run test:simulator` — live simulator integration tests
 - `npm run test:ws` — 60-client WebSocket engine integration tests
 - `npm run test:chat` — realtime fan chat integration tests
+- `npm run test:commentary` — AI commentary pipeline tests (fallback, sanitizer, retries, non-blocking enqueue, persistence, endpoint)
 
 ## Frontend Scripts
 
@@ -146,6 +147,23 @@ The backend automatically starts a singleton simulator for the `demo` match on b
   - `scoreboard`: `{ match_id, scoreboard, current_innings }`
   - `innings_switch`: `{ match_id, previous_innings, current_innings, scoreboard }`
 
+## AI Ball Commentary (Gemini)
+
+For every simulated delivery, one short, engaging, single-line commentary line is generated asynchronously by an independent background worker (`backend/src/services/ball-commentary.ts`) using Google Gemini (`GEMINI_API_KEY`, `GEMINI_MODEL` in `backend/.env`).
+
+- **Decoupled from the critical path:** the simulator's `onBall` callback publishes the ball and scoreboard first, then schedules `commentaryWorker.enqueue(...)` via `setImmediate`. `enqueue` is synchronous and non-blocking; Gemini calls, retries and DB writes never delay scoring, `/ws`, or Socket.IO `ball` broadcasts.
+- **Ball data only:** the prompt sends only the supplied delivery JSON (batsman, bowler, runs, extras, wickets, legality, event type, over). The output is sanitized to one line (max 200 chars) and rejects digits and match-level statistic vocabulary, so the model cannot invent scores or stats.
+- **Resilient:** bounded queue (100) and concurrency (2), per-call timeout, up to 3 attempts with backoff, graceful handling of missing/placeholder keys and API errors, and a deterministic ball-only fallback line (`source: "fallback"`).
+- **Persisted:** each line is stored in `public.ball_commentary` (`supabase/migrations/0008_ball_commentary.sql`, one row per `ball_id`) and broadcast as a Socket.IO `commentary` event `{ ball_id, match_id, seq, text, source, attempts }`. The match centre renders this live stream.
+- **`GET /api/matches/:id/commentary?since=<seq>&limit=<n>`** — persisted one-line commentary in ascending ball order (`{ "commentary": [...] }`).
+
+```powershell
+cd backend
+npm run test:commentary
+```
+
+> A real `GEMINI_API_KEY` is required for AI-generated lines. With the placeholder key, generation gracefully falls back to deterministic commentary.
+
 ## Realtime WebSocket Engine
 
 Native WebSocket endpoint (coexists with Socket.IO on the same HTTP server):
@@ -172,7 +190,7 @@ npm run test:ws
 
 ## Realtime Fan Chat
 
-- `POST /api/matches/:id/chat` — Bearer JWT required; body `{ "text": "What a fantastic six!" }` (1–240 chars, trimmed) → `201 { "message": { id, match_id, user_id, username, text, created_at } }`
+- `POST /api/matches/:id/chat` — Bearer Supabase access token required; body `{ "text": "What a fantastic six!" }` (1–240 chars, trimmed) → `201 { "message": { id, match_id, user_id, username, text, created_at } }`
 - `GET /api/matches/:id/chat?limit=100` — public chronological history from PostgreSQL
 - Broadcasts `chat:message` over Socket.IO to the `match:<publicId>` room after `COMMIT`; clients call `chat:join` / `chat:leave` with `{ matchId }`.
 - Rate limit: max 5 messages per 10 seconds per user → `429` with `Retry-After`.
@@ -198,7 +216,7 @@ npm run test:chat
 - `GET /api/me` — protected (Bearer Supabase access token)
 - `GET /api/admin/ping` — protected, admin-only
 
-Set `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`; set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `frontend/.env.local`. Apply migrations `supabase/migrations/0001_init.sql` through `0007_auth_users_fk.sql` in order (`0006` creates the profile trigger and removes stale legacy profiles; `0007` adds `public.users.id → auth.users.id ON DELETE CASCADE` so orphan profiles cannot exist). **Never expose `SUPABASE_SERVICE_ROLE_KEY` in the frontend.**
+Set `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`; set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `frontend/.env.local`. Apply migrations `supabase/migrations/0001_init.sql` through `0008_ball_commentary.sql` in order (`0006` creates the profile trigger and removes stale legacy profiles; `0007` adds `public.users.id → auth.users.id ON DELETE CASCADE` so orphan profiles cannot exist; `0008` creates `public.ball_commentary`). **Never expose `SUPABASE_SERVICE_ROLE_KEY` in the frontend.**
 
 Test signup/login, Supabase session tokens, `/api/auth/session`, and direct anon `signInWithPassword` against the real Supabase project (with clean-up):
 

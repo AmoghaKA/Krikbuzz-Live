@@ -18,7 +18,7 @@ The backend is the source of truth for match/scoring operations. The frontend co
         v
 [Express API + Socket.IO Server]
         |\
-        | \__ Gemini API (AI features)
+        | \__ Background commentary worker -- Gemini API (async, off critical path)
         |
         \____ Supabase PostgreSQL (data)
 ```
@@ -71,7 +71,9 @@ Supabase PostgreSQL will store core domain data (teams, players, matches, inning
 
 ## AI Layer (Gemini)
 
-Gemini will be used server-side (never from the browser) for features such as match summaries, momentum insights, and natural-language queries over match data. The API key is loaded from backend environment variables.
+Gemini is used server-side only (never from the browser); the API key is loaded from `GEMINI_API_KEY` in backend environment variables.
+
+- **AI ball commentary:** `BallCommentaryWorker` runs asynchronously after the simulator commits and broadcasts each ball. It sends only the supplied delivery fields to Gemini, sanitizes the single-line response (no digits or invented statistics), retries with bounded backoff, persists to `public.ball_commentary`, and emits a `commentary` Socket.IO event. Unavailable/failing Gemini calls fall back to deterministic ball-only commentary. Scoreboard, `/ws`, and `ball` broadcasts never wait on AI.
 
 ## Environment & Configuration
 
