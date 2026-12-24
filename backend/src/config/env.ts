@@ -23,10 +23,6 @@ export const env = {
   ),
   corsOrigin: parseCorsOrigin(process.env.CORS_ORIGIN ?? "http://localhost:3000"),
   databaseUrl: process.env.DATABASE_URL ?? "",
-  jwt: {
-    secret: process.env.JWT_SECRET ?? "dev-only-change-me-please-change-me-32chars",
-    expiresIn: process.env.JWT_EXPIRES_IN ?? "7d",
-  },
   supabase: {
     url: process.env.SUPABASE_URL ?? "",
     anonKey: process.env.SUPABASE_ANON_KEY ?? "",
@@ -34,7 +30,7 @@ export const env = {
   },
   gemini: {
     apiKey: process.env.GEMINI_API_KEY ?? "",
-    model: process.env.GEMINI_MODEL ?? "gemini-1.5-flash",
+    model: process.env.GEMINI_MODEL ?? "gemini-2.0-flash",
   },
 };
 
@@ -49,7 +45,9 @@ export function validateEnv(): void {
 
   if (env.isProduction) {
     if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL is required in production");
-    if (!process.env.JWT_SECRET) throw new Error("JWT_SECRET is required in production");
-    if (env.jwt.secret.length < 32) throw new Error("JWT_SECRET must be at least 32 characters");
+    if (!process.env.SUPABASE_URL) throw new Error("SUPABASE_URL is required in production");
+    if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+      throw new Error("SUPABASE_SERVICE_ROLE_KEY is required in production");
+    }
   }
 }

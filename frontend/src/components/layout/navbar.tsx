@@ -1,9 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, Menu, Trophy, User, X, Radio, Home } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Activity, LogOut, Menu, Trophy, User, X, Radio, Home } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { clearAuth, getStoredAuth, type AuthUser } from "@/lib/auth";
+import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
 
 const navItems = [
@@ -14,7 +17,30 @@ const navItems = [
 ];
 
 export function Navbar() {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [user, setUser] = useState<AuthUser | null>(null);
+
+  // Read browser-only auth session after mount to avoid hydration mismatches.
+  useEffect(() => {
+    const sync = () => setUser(getStoredAuth()?.user ?? null);
+    sync();
+    window.addEventListener("storage", sync);
+    const { data: { subscription } } = supabase
+      ? supabase.auth.onAuthStateChange(sync)
+      : { data: { subscription: null } };
+    return () => {
+      window.removeEventListener("storage", sync);
+      subscription?.unsubscribe();
+    };
+  }, []);
+
+  async function handleSignOut() {
+    await clearAuth();
+    setUser(null);
+    setOpen(false);
+    router.refresh();
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-border/70 bg-background/80 backdrop-blur-xl">
@@ -56,12 +82,35 @@ export function Navbar() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <div className="hidden items-center gap-2 sm:flex">
-            <span className="hidden text-sm text-muted-foreground lg:block">Welcome, Fan</span>
-            <div className="flex size-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-sm font-semibold text-primary">
-              K
+          {user ? (
+            <div className="hidden items-center gap-2 sm:flex">
+              <span className="hidden max-w-32 truncate text-sm text-muted-foreground lg:block">
+                Welcome, {user.name}
+              </span>
+              <div className="flex size-9 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-sm font-semibold text-primary">
+                {user.name.charAt(0).toUpperCase()}
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label="Sign out"
+                title="Sign out"
+                onClick={handleSignOut}
+              >
+                <LogOut className="size-4" />
+              </Button>
             </div>
-          </div>
+          ) : (
+            <div className="hidden items-center gap-2 sm:flex">
+              <Button asChild variant="ghost" size="sm">
+                <Link href="/sign-in">Sign in</Link>
+              </Button>
+              <Button asChild size="sm">
+                <Link href="/sign-up">Sign up</Link>
+              </Button>
+            </div>
+          )}
           <Button
             variant="ghost"
             size="icon"
@@ -92,6 +141,30 @@ export function Navbar() {
                 </Link>
               );
             })}
+            <div className="mt-2 flex flex-col gap-2 border-t border-border/60 pt-3">
+              {user ? (
+                <>
+                  <p className="px-3 text-sm font-medium text-foreground">Welcome, {user.name}</p>
+                  <Button type="button" variant="outline" size="sm" onClick={handleSignOut}>
+                    <LogOut className="size-4" />
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button asChild variant="outline" size="sm">
+                    <Link href="/sign-in" onClick={() => setOpen(false)}>
+                      Sign in
+                    </Link>
+                  </Button>
+                  <Button asChild size="sm">
+                    <Link href="/sign-up" onClick={() => setOpen(false)}>
+                      Sign up
+                    </Link>
+                  </Button>
+                </>
+              )}
+            </div>
           </nav>
         </div>
       )}

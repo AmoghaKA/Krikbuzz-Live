@@ -3,6 +3,7 @@ import { createApp } from "./app";
 import { env, validateEnv } from "./config/env";
 import { assertDatabaseConnection } from "./db/pool";
 import { createSocketServer } from "./socket";
+import { setChatSocketServer } from "./routes/chat";
 import { createRealtimeEngine } from "./realtime";
 import { startDemoSimulator, stopDemoSimulator } from "./services/simulator";
 
@@ -13,6 +14,7 @@ async function bootstrap(): Promise<void> {
   const app = createApp();
   const server = http.createServer(app);
   const io = createSocketServer(server);
+  setChatSocketServer(io);
   const realtime = createRealtimeEngine(server);
 
   // Make realtime handles accessible to routes later if needed.

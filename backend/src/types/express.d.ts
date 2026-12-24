@@ -1,9 +1,9 @@
-import type { AuthTokenPayload } from "../lib/jwt";
+import type { AuthUserPayload } from "./user";
 
 declare global {
   namespace Express {
     interface Request {
-      user?: AuthTokenPayload;
+      user?: AuthUserPayload;
     }
   }
 }

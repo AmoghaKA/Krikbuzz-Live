@@ -93,11 +93,12 @@ From `backend/`:
 - `npm run build` — compile TypeScript to `dist/`
 - `npm run start` — run the compiled server
 - `npm run typecheck` — type-check without emitting
-- `npm run test:auth` — auth smoke tests
+- `npm run test:supabase-auth` — real Supabase Auth + PostgreSQL signup/login integration tests
 - `npm run test:matches` — match & ball API integration tests
 - `npm run test:unit` — pure scoreboard / cricket rules unit tests
 - `npm run test:simulator` — live simulator integration tests
 - `npm run test:ws` — 60-client WebSocket engine integration tests
+- `npm run test:chat` — realtime fan chat integration tests
 
 ## Frontend Scripts
 
@@ -169,22 +170,43 @@ cd backend
 npm run test:ws
 ```
 
-## Authentication Endpoints
+## Realtime Fan Chat
 
-- `POST /api/auth/signup` — `{ "email", "password", "name" }` → `{ "token", "user" }` (`role: "fan"`)
-- `POST /api/auth/login` — `{ "email", "password" }` → `{ "token", "user" }`
-- `GET /api/me` — protected (Bearer JWT)
-- `GET /api/admin/ping` — protected, admin-only
-
-Set `DATABASE_URL` and `JWT_SECRET` in `backend/.env` and run `supabase/migrations/0001_init.sql` (and `0002_fan_role.sql` if you applied an earlier version of `0001_init.sql`).
-
-Test the auth flow locally without a database:
+- `POST /api/matches/:id/chat` — Bearer JWT required; body `{ "text": "What a fantastic six!" }` (1–240 chars, trimmed) → `201 { "message": { id, match_id, user_id, username, text, created_at } }`
+- `GET /api/matches/:id/chat?limit=100` — public chronological history from PostgreSQL
+- Broadcasts `chat:message` over Socket.IO to the `match:<publicId>` room after `COMMIT`; clients call `chat:join` / `chat:leave` with `{ matchId }`.
+- Rate limit: max 5 messages per 10 seconds per user → `429` with `Retry-After`.
+- Moderation runs **before** persistence or broadcast: deterministic server-side rules always apply (HTML/scripts, links, control characters, spam, abuse), and Gemini AI (`GEMINI_API_KEY`, `GEMINI_MODEL`) can only further restrict — never override server rules. Blocked messages → `422`. If Gemini is unavailable, local rules still fail closed on hard violations.
 
 ```powershell
 cd backend
-npm run test:auth
+npm run test:chat
+```
+
+## Predictions
+
+- `POST /api/matches/:id/predictions` — Bearer Supabase access token required; body `{ "innings": 1, "over": 5, "bucket": "6-10" }` (buckets `0-5`, `6-10`, `11+`). One prediction per fan per innings/over; closes when the over starts.
+- `GET /api/matches/:id/predictions` and `GET /api/matches/:id/leaderboard` — history and ranked leaderboard (10 correct, 3 adjacent, 0 otherwise; consistent tie-breaking).
+
+## Authentication (Supabase Auth)
+
+**Supabase Auth is the only user store.** There is no custom password table, bcrypt hash, or app-signed JWT. The browser uses `@supabase/supabase-js` with the public anon key (`NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`) and holds a real Supabase Auth session (`supabase.auth.signInWithPassword`, `setSession`, `autoRefreshToken`, `signOut`). Protected backend routes verify the Supabase access token via `auth.getUser` and read the user's role from `public.users` (never from client input or token claims).
+
+- `POST /api/auth/signup` — `{ "email", "password", "name" }` → `{ "token", "refresh_token", "user" }` (`role: "fan"`). Provisions a confirmed user in **Supabase Auth (`auth.users`)** via the server-only service role key (`email_confirm: true`, so no confirmation email is needed). The `on_auth_user_created` database trigger automatically creates the matching `public.users` profile (`id`, `name`, `email`, `role = 'fan'`), and the endpoint returns a real Supabase session. Duplicate emails are rejected by Supabase Auth (`409`).
+- `POST /api/auth/session` — Bearer Supabase access token → `{ "token", "user" }`; reads/ensures the `public.users` profile and enforces the stored role. Used by the sign-in page after `supabase.auth.signInWithPassword`.
+- `POST /api/auth/login` — `{ "email", "password" }` → `{ "token", "refresh_token", "user" }` via Supabase Auth password grant.
+- `GET /api/me` — protected (Bearer Supabase access token)
+- `GET /api/admin/ping` — protected, admin-only
+
+Set `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` in `backend/.env`; set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in `frontend/.env.local`. Apply migrations `supabase/migrations/0001_init.sql` through `0007_auth_users_fk.sql` in order (`0006` creates the profile trigger and removes stale legacy profiles; `0007` adds `public.users.id → auth.users.id ON DELETE CASCADE` so orphan profiles cannot exist). **Never expose `SUPABASE_SERVICE_ROLE_KEY` in the frontend.**
+
+Test signup/login, Supabase session tokens, `/api/auth/session`, and direct anon `signInWithPassword` against the real Supabase project (with clean-up):
+
+```powershell
+cd backend
+npm run test:supabase-auth
 ```
 
 ## Notes
 
-This is the initial project scaffold. Feature implementation (live scoring, match management, AI insights, etc.) will be layered on top of this foundation.
+PostgreSQL (Supabase) is the source of truth for matches, balls, users, predictions, and chat. The automated demo simulator runs on the `demo` match while the backend is running. Never expose `SUPABASE_SERVICE_ROLE_KEY` in the frontend.
