@@ -74,6 +74,7 @@ Supabase PostgreSQL will store core domain data (teams, players, matches, inning
 Gemini is used server-side only (never from the browser); the API key is loaded from `GEMINI_API_KEY` in backend environment variables.
 
 - **AI ball commentary:** `BallCommentaryWorker` runs asynchronously after the simulator commits and broadcasts each ball. It sends only the supplied delivery fields to Gemini, sanitizes the single-line response (no digits or invented statistics), retries with bounded backoff, persists to `public.ball_commentary`, and emits a `commentary` Socket.IO event. Unavailable/failing Gemini calls fall back to deterministic ball-only commentary. Scoreboard, `/ws`, and `ball` broadcasts never wait on AI.
+- **Ask the Match (`POST /api/matches/:id/ask`):** PostgreSQL-derived `VerifiedMatchFacts` are assembled by backend SQL queries and supplied to Gemini. A strict verifier rejects any number or proper noun not in those facts, so unsupported questions and hallucinations never produce fabricated statistics; deterministic database-grounded answers are always the safe fallback.
 
 ## Environment & Configuration
 

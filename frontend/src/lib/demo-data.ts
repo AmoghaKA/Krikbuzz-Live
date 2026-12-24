@@ -169,18 +169,10 @@ export const chatMessages: ChatMessage[] = [
 ];
 
 export const aiPrompts: AiPrompt[] = [
-  { id: "p1", label: "Win chance", question: "What's India's win probability right now?" },
-  { id: "p2", label: "Key matchup", question: "How has Kohli performed against Starc in T20s?" },
-  { id: "p3", label: "Best strategy", question: "What should Australia do in the last 2 overs?" },
+  { id: "p1", label: "Top scorer", question: "Who is the top scorer?" },
+  { id: "p2", label: "Total runs", question: "What are the total runs?" },
+  { id: "p3", label: "Run rate", question: "What is the current run rate?" },
+  { id: "p4", label: "Wickets", question: "How many total wickets have fallen?" },
+  { id: "p5", label: "Team scores", question: "What are the team scores?" },
+  { id: "p6", label: "Recent deliveries", question: "Show me the recent deliveries" },
 ];
-
-export const aiSampleResponse = {
-  question: "What's India's win probability right now?",
-  answer:
-    "India are in control at 186/4 chasing 193. With 7 needed off 9 balls and Kohli (72* off 44) set at the crease, the model gives India a 68% win probability. Australia's best chance is a wicket in the next 2 balls to expose the lower middle order.",
-  bullets: [
-    "Required rate: 4.67 rpo vs current rate: 10.05 rpo",
-    "Kohli's death-overs SR this tournament: 171.4",
-    "Starc has conceded 38 in 3.3 overs tonight",
-  ],
-};

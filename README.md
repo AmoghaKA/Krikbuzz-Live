@@ -100,6 +100,7 @@ From `backend/`:
 - `npm run test:ws` — 60-client WebSocket engine integration tests
 - `npm run test:chat` — realtime fan chat integration tests
 - `npm run test:commentary` — AI commentary pipeline tests (fallback, sanitizer, retries, non-blocking enqueue, persistence, endpoint)
+- `npm run test:ask` — "Ask the Match" tests (verified stats, unsupported-question refusal, hallucination blocking)
 
 ## Frontend Scripts
 
@@ -163,6 +164,20 @@ npm run test:commentary
 ```
 
 > A real `GEMINI_API_KEY` is required for AI-generated lines. With the placeholder key, generation gracefully falls back to deterministic commentary.
+
+## Ask the Match AI Assistant
+
+`POST /api/matches/:id/ask` — body `{ "question": "Who is the top scorer?" }` → `{ "answer": "..." }` (400 on invalid question/ID, 404 on missing match).
+
+- **PostgreSQL is the source of truth:** `loadVerifiedMatchFacts` computes per-innings aggregates via SQL (`sum(runs + extras)`, legal-ball counts, run rate via `formatRunRate`), top scorer(s) via `group by batsman` with tie handling, match totals, current over, and the last 5 deliveries.
+- **Supported topics:** top scorer, total runs, current run rate, total wickets, current over, team scores, and recent deliveries. When the match has no deliveries for a topic, the answer explicitly says the information is unavailable.
+- **Gemini only explains verified data:** the prompt supplies the structured verified JSON plus strict no-invention rules. Its output is additionally checked in code — any number or capitalized proper noun not present in the verified facts causes the response to be discarded in favour of the deterministic database-grounded answer. Unrelated questions (win predictions, career stats, general knowledge, prompt-injection attempts) are refused without calling Gemini and without mentioning any statistics.
+- Short, conversational, single-line answers; graceful degradation when Gemini is unconfigured or fails. The match centre's "Ask the Match AI" panel uses this endpoint.
+
+```powershell
+cd backend
+npm run test:ask
+```
 
 ## Realtime WebSocket Engine
 

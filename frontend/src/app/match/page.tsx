@@ -17,7 +17,6 @@ import {
   predictionInsights,
   leaderboard,
   aiPrompts,
-  aiSampleResponse,
 } from "@/lib/demo-data";
 
 export default function MatchPage() {
@@ -75,7 +74,7 @@ export default function MatchPage() {
             </section>
 
             <section aria-label="AI match assistant">
-              <AiAssistant prompts={aiPrompts} sampleResponse={aiSampleResponse} />
+              <AiAssistant prompts={aiPrompts} matchId="demo" />
             </section>
 
             <section id="profile" aria-label="Profile preview" className="scroll-mt-20">

@@ -15,7 +15,8 @@
     "test:simulator": "tsx scripts/test-simulator.ts",
     "test:ws": "tsx scripts/test-ws.ts",
     "test:chat": "tsx scripts/test-chat.ts",
-    "test:commentary": "tsx scripts/test-commentary.ts"
+    "test:commentary": "tsx scripts/test-commentary.ts",
+    "test:ask": "tsx scripts/test-ask.ts"
   },
   "dependencies": {
     "@google/generative-ai": "^0.24.0",
