@@ -235,7 +235,7 @@ export class MatchChannel {
       if (batch.length === 0) break;
       for (const row of batch) {
         if (client.closed) return;
-        if (row.seq >= upToExclusive) return;
+        if (row.seq > upToExclusive) return;
         this.cache.set(row.seq, row);
         await this.sendBall(client, row);
       }

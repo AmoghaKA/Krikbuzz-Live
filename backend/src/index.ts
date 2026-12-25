@@ -1,7 +1,7 @@
 import http from "http";
 import { createApp } from "./app";
 import { env, validateEnv } from "./config/env";
-import { assertDatabaseConnection } from "./db/pool";
+import { assertDatabaseConnection, pool } from "./db/pool";
 import { createSocketServer } from "./socket";
 import { setChatSocketServer } from "./routes/chat";
 import { createRealtimeEngine } from "./realtime";
@@ -33,10 +33,9 @@ async function bootstrap(): Promise<void> {
     },
   });
 
-  server.listen(env.port, () => {
-    console.log(`[server] Krikbuzz Live backend listening on http://localhost:${env.port}`);
-    console.log(`[server] Health check: http://localhost:${env.port}/api/health`);
-    console.log(`[server] Environment: ${env.nodeEnv}`);
+  server.listen(env.port, "0.0.0.0", () => {
+    console.log(`[server] Krikbuzz Live backend listening on 0.0.0.0:${env.port} (${env.nodeEnv})`);
+    console.log(`[server] Health check: /api/health`);
     startDemoSimulator(io, {
       intervalMs: env.simulatorIntervalMs,
       onBall: (ball, matchId) => {
@@ -47,16 +46,32 @@ async function bootstrap(): Promise<void> {
     });
   });
 
-  const shutdown = () => {
-    console.log("[server] Shutting down...");
+  let shuttingDown = false;
+  const shutdown = (signal: string) => {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    console.log(`[server] ${signal} received, shutting down...`);
     stopDemoSimulator();
     void realtime.close();
     io.close();
-    void commentaryWorker.close().finally(() => server.close(() => process.exit(0)));
+    void commentaryWorker.close()
+      .catch(() => undefined)
+      .finally(() => {
+        server.close(() => {
+          void pool.end().catch(() => undefined).finally(() => process.exit(0));
+        });
+      });
   };
 
-  process.once("SIGINT", shutdown);
-  process.once("SIGTERM", shutdown);
+  process.once("SIGINT", () => shutdown("SIGINT"));
+  process.once("SIGTERM", () => shutdown("SIGTERM"));
+
+  process.on("unhandledRejection", (reason) => {
+    console.error("[server] unhandled rejection:", reason);
+  });
+  process.on("uncaughtException", (err) => {
+    console.error("[server] uncaught exception:", err);
+  });
 }
 
 bootstrap().catch((error) => {
