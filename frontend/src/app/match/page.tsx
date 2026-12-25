@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navbar } from "@/components/layout/navbar";
@@ -35,10 +35,10 @@ const CONNECTION_TEXT: Record<ConnectionState, string> = {
 
 const LOADING_MATCH: Match = {
   id: MATCH_ID,
-  tournament: "Loading live match…",
+  tournament: "Loading live matchâ€¦",
   venue: "Live match database",
   status: "live",
-  statusText: "Loading…",
+  statusText: "Loadingâ€¦",
   teamA: { name: "Team 1", short: "T1", flag: "1", runs: 0, wickets: 0, overs: "0.0", runRate: "0.00" },
   teamB: { name: "Team 2", short: "T2", flag: "2", runs: 0, wickets: 0, overs: "0.0", runRate: "0.00" },
   toss: "",
@@ -129,9 +129,9 @@ export default function MatchPage() {
       .reduce((sum, b) => sum + b.runs + b.extras, 0);
 
     return [
-      { label: "Current RR", value: live.heroStats?.currentRunRate ?? "—" },
-      { label: "Current over", value: lastOverNumber !== null ? `${lastOverRuns} runs` : "—" },
-      { label: "Last ball", value: live.lastBall ? `${live.lastBall.runs + live.lastBall.extras} runs` : "—" },
+      { label: "Current RR", value: live.heroStats?.currentRunRate ?? "â€”" },
+      { label: "Current over", value: lastOverNumber !== null ? `${lastOverRuns} runs` : "â€”" },
+      { label: "Last ball", value: live.lastBall ? `${live.lastBall.runs + live.lastBall.extras} runs` : "â€”" },
     ];
   }, [current, live.heroStats?.currentRunRate, live.lastBall, live.recentBalls]);
 
@@ -177,17 +177,17 @@ export default function MatchPage() {
             <span
               className={
                 live.connection === "live"
-                  ? "inline-block size-2 rounded-full bg-primary"
-                  : "inline-block size-2 rounded-full bg-amber-400"
+                  ? "inline-block size-2 rounded-full bg-emerald-400 shadow-[0_0_0_4px_rgba(52,211,153,0.15)]"
+                  : "inline-block size-2 rounded-full bg-amber-400 shadow-[0_0_0_4px_rgba(251,191,36,0.15)]"
               }
             />
             {CONNECTION_TEXT[live.connection]}
-            {live.lastSeq > 0 ? ` · seq #${live.lastSeq}` : ""}
+            {live.lastSeq > 0 ? ` Â· seq #${live.lastSeq}` : ""}
           </div>
         </div>
 
         {live.error && (
-          <div className="mb-6 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-red-200" role="alert">
+          <div className="mb-6 rounded-2xl border border-destructive/20 bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
             {live.error}
             <button
               type="button"
@@ -271,10 +271,10 @@ export default function MatchPage() {
         </div>
       </main>
 
-      <footer className="border-t border-border/60 bg-[#080d16]">
+      <footer className="border-t border-violet-100/70 bg-white/70">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <div className="flex size-9 items-center justify-center rounded-2xl bg-violet-100 text-primary ring-1 ring-violet-200">
               <span className="text-sm font-bold">K</span>
             </div>
             <div>
@@ -290,9 +290,11 @@ export default function MatchPage() {
             <a href="/match#leaderboard" className="hover:text-foreground transition-colors">Leaderboard</a>
             <a href="/match#profile" className="hover:text-foreground transition-colors">Profile</a>
           </div>
-          <p className="text-xs text-muted-foreground">© 2026 Krikbuzz Live. Live database data.</p>
+          <p className="text-xs text-muted-foreground">Â© 2026 Krikbuzz Live. Live database data.</p>
         </div>
       </footer>
     </div>
   );
 }
+
+

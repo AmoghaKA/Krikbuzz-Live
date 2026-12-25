@@ -1,4 +1,4 @@
-import { Trophy, ArrowUpRight, Minus } from "lucide-react";
+﻿import { Trophy, ArrowUpRight, Minus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -15,7 +15,7 @@ function initials(name: string): string {
 }
 
 function accuracy(entry: LeaderboardRow): string {
-  if (entry.total_predictions === 0) return "—";
+  if (entry.total_predictions === 0) return "â€”";
   return `${Math.round((entry.correct_predictions / entry.total_predictions) * 100)}%`;
 }
 
@@ -78,8 +78,8 @@ export function LeaderboardPreview({
                       className={cn(
                         "flex size-7 items-center justify-center rounded-full text-xs font-bold",
                         entry.rank === 1 && "bg-primary text-primary-foreground",
-                        entry.rank === 2 && "bg-[#c7d2e1] text-[#0a101a]",
-                        entry.rank === 3 && "bg-[#d6a06a] text-[#0a101a]"
+                        entry.rank === 2 && "bg-sky-100 text-sky-700 ring-1 ring-sky-200",
+                        entry.rank === 3 && "bg-amber-100 text-amber-700 ring-1 ring-amber-200"
                       )}
                     >
                       {entry.rank}
@@ -110,3 +110,4 @@ export function LeaderboardPreview({
     </Card>
   );
 }
+

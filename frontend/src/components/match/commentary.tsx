@@ -1,4 +1,4 @@
-import { MessageSquareText, RefreshCw } from "lucide-react";
+﻿import { MessageSquareText, RefreshCw } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -11,7 +11,7 @@ function BallBadge({ ball }: { ball: CommentaryBall }) {
     normal: "bg-secondary text-foreground border-border/70",
     boundary: "bg-primary/15 text-primary border-primary/30",
     six: "bg-primary text-primary-foreground border-primary",
-    wicket: "bg-[#ff5a6a]/15 text-[#ff7a86] border-[#ff5a6a]/30",
+    wicket: "bg-red-50 text-red-500 border-red-200",
     extra: "bg-amber-400/10 text-amber-300 border-amber-400/30",
   };
   return (
@@ -112,7 +112,7 @@ export function Commentary({
                 <div className="min-w-0 flex-1 pt-0.5">
                   <div className="mb-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-medium text-foreground/90">{ball.bowler}</span>
-                    <span className="text-border">•</span>
+                    <span className="text-border">â€¢</span>
                     <span>to {ball.batsman}</span>
                     {index === 0 && (
                       <span className="ml-auto rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
@@ -135,3 +135,4 @@ export function Commentary({
     </Card>
   );
 }
+

@@ -1,4 +1,4 @@
-@import "tailwindcss";
+﻿@import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
@@ -47,43 +47,43 @@
 }
 
 :root {
-  --radius: 0.75rem;
-  /* Deep navy sports dashboard */
-  --background: #0a101a;
-  --foreground: #f5f7fa;
-  --card: #111927;
-  --card-foreground: #f5f7fa;
-  --popover: #111927;
-  --popover-foreground: #f5f7fa;
-  /* Electric lime primary */
-  --primary: #b8f02b;
-  --primary-foreground: #0a101a;
-  --secondary: #182235;
-  --secondary-foreground: #e6eaf0;
-  --muted: #182235;
-  --muted-foreground: #8b97a8;
-  --accent: #162032;
-  --accent-foreground: #f5f7fa;
-  --destructive: #ff5a6a;
-  --border: #1f2d42;
-  --input: #1a2638;
-  --ring: #b8f02b;
-  --lime: #b8f02b;
-  --lime-foreground: #0a101a;
-  --pitch: #1db954;
-  --chart-1: #b8f02b;
-  --chart-2: #34d399;
-  --chart-3: #60a5fa;
-  --chart-4: #fbbf24;
-  --chart-5: #f87171;
-  --sidebar: #0d1522;
-  --sidebar-foreground: #f5f7fa;
-  --sidebar-primary: #b8f02b;
-  --sidebar-primary-foreground: #0a101a;
-  --sidebar-accent: #182235;
-  --sidebar-accent-foreground: #f5f7fa;
-  --sidebar-border: #1f2d42;
-  --sidebar-ring: #b8f02b;
+  --radius: 1.1rem;
+  /* Dreamy light theme: lavender + peach + mint */
+  --background: #fbfaff;
+  --foreground: #2f2545;
+  --card: #ffffff;
+  --card-foreground: #2f2545;
+  --popover: #ffffff;
+  --popover-foreground: #2f2545;
+  /* Lavender primary */
+  --primary: #7c6cff;
+  --primary-foreground: #ffffff;
+  --secondary: #fff3ee;
+  --secondary-foreground: #7a4a3d;
+  --muted: #f6f3ff;
+  --muted-foreground: #7a7192;
+  --accent: #effaf7;
+  --accent-foreground: #2f5f57;
+  --destructive: #ef6a7b;
+  --border: #e8e1f6;
+  --input: #f3effb;
+  --ring: #a89bff;
+  --lime: #7c6cff;
+  --lime-foreground: #ffffff;
+  --pitch: #5ec7a5;
+  --chart-1: #7c6cff;
+  --chart-2: #ff9a8b;
+  --chart-3: #5ec7a5;
+  --chart-4: #ffbf69;
+  --chart-5: #7dc8ff;
+  --sidebar: #faf8ff;
+  --sidebar-foreground: #2f2545;
+  --sidebar-primary: #7c6cff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f4f1ff;
+  --sidebar-accent-foreground: #5a4d86;
+  --sidebar-border: #e8e1f6;
+  --sidebar-ring: #a89bff;
 }
 
 @layer base {
@@ -96,20 +96,26 @@
   body {
     @apply bg-background text-foreground antialiased;
     background-image:
-      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(184, 240, 43, 0.08), transparent 60%),
-      radial-gradient(ellipse 40% 30% at 80% 10%, rgba(29, 185, 84, 0.05), transparent 50%);
+      radial-gradient(ellipse 65% 45% at 8% -5%, rgba(124, 108, 255, 0.16), transparent 60%),
+      radial-gradient(ellipse 45% 35% at 92% 8%, rgba(255, 154, 139, 0.18), transparent 55%),
+      radial-gradient(ellipse 40% 35% at 50% 100%, rgba(94, 199, 165, 0.14), transparent 60%);
     min-height: 100vh;
   }
 }
 
 @keyframes pulse-live {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.6); opacity: 0.4; }
+  50% { transform: scale(1.6); opacity: 0.35; }
 }
 
 @keyframes slide-up {
   from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes floaty {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-6px); }
 }
 
 .animate-pulse-live {
@@ -120,8 +126,12 @@
   animation: slide-up 0.35s ease-out both;
 }
 
-/* subtle scrollbar */
-::-webkit-scrollbar { width: 8px; height: 8px; }
+.animate-floaty {
+  animation: floaty 4s ease-in-out infinite;
+}
+
+/* soft scrollbar */
+::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #24324a; border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: #344763; }
+::-webkit-scrollbar-thumb { background: #ddd4f5; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #cfc2f0; }

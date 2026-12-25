@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 import { matchesApi } from "@/lib/api";
@@ -64,24 +64,24 @@ export function LandingPreview() {
 
   return (
     <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-      <div className="absolute -inset-1 rounded-3xl bg-gradient-to-br from-primary/20 via-transparent to-pitch/10 blur-xl" />
-      <div className="relative rounded-2xl border border-border/80 bg-card/90 p-5 shadow-2xl shadow-black/30 backdrop-blur">
-        <div className="flex items-center justify-between gap-4 border-b border-border/70 pb-4">
+      <div className="absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-violet-200/40 via-white to-orange-100/50 blur-xl" />
+      <div className="relative rounded-[1.75rem] border border-violet-100 bg-white/90 p-5 shadow-2xl shadow-violet-100/50 backdrop-blur">
+        <div className="flex items-center justify-between gap-4 border-b border-violet-100 pb-4">
           <div>
-            <p className="text-xs font-semibold tracking-[0.18em] text-primary uppercase">
+            <p className="text-xs font-bold tracking-[0.18em] text-primary uppercase">
               Live Match
             </p>
-            <p className="mt-1 text-lg font-semibold text-foreground">
-              {match ? `${match.teamA.name} vs ${match.teamB.name}` : "Loading live match…"}
+            <p className="mt-1 text-lg font-bold text-foreground">
+              {match ? `${match.teamA.name} vs ${match.teamB.name}` : "Loading live match..."}
             </p>
             <p className="text-sm text-muted-foreground">
               {match ? match.tournament : "Connecting to the match database"}
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-3 py-1.5 text-xs font-semibold text-red-300">
+          <div className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-primary shadow-sm">
             <span className="relative flex size-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-red-400" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
+              <span className="relative inline-flex size-2 rounded-full bg-primary" />
             </span>
             LIVE
           </div>
@@ -94,14 +94,14 @@ export function LandingPreview() {
         ) : (
           <>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div className="rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {battingTeam?.short ?? "—"}
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    {battingTeam?.short ?? "--"}
                   </p>
-                  <span className="rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold text-primary">BATTING</span>
+                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary">BATTING</span>
                 </div>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+                <p className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
                   {battingTeam?.runs ?? 0}
                   <span className="text-muted-foreground">/{battingTeam?.wickets ?? 0}</span>
                 </p>
@@ -109,14 +109,14 @@ export function LandingPreview() {
                   {battingTeam?.overs ?? "0.0"} overs · RR {battingTeam?.runRate ?? "0.00"}
                 </p>
               </div>
-              <div className="rounded-xl border border-border/70 bg-background/40 p-4">
+              <div className="rounded-2xl border border-sky-100 bg-sky-50/50 p-4">
                 <div className="flex items-center justify-between">
-                  <p className="text-sm font-medium text-muted-foreground">
-                    {bowlingTeam?.short ?? "—"}
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    {bowlingTeam?.short ?? "--"}
                   </p>
-                  <span className="rounded-full bg-secondary px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">BOWLING</span>
+                  <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-600">BOWLING</span>
                 </div>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground">
+                <p className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
                   {bowlingTeam?.runs ?? 0}
                   <span className="text-muted-foreground">/{bowlingTeam?.wickets ?? 0}</span>
                 </p>
@@ -126,19 +126,19 @@ export function LandingPreview() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-xl border border-border/70 bg-background/40 p-4">
+            <div className="mt-4 rounded-2xl border border-violet-100 bg-violet-50/40 p-4">
               <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Last ball</p>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {lastBall ? `seq #${lastBall.seq}` : "—"}
+                <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">Last ball</p>
+                <span className="rounded-full bg-white px-2 py-0.5 font-mono text-xs text-muted-foreground ring-1 ring-border/70">
+                  {lastBall ? `seq #${lastBall.seq}` : "--"}
                 </span>
               </div>
               <div className="mt-3 flex items-center gap-3">
-                <div className="flex size-10 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                <div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-[#9a8cff] to-[#ffb088] text-sm font-bold text-white shadow-md shadow-violet-200/70">
                   {lastBall ? ballLabel(lastBall) : "•"}
                 </div>
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium text-foreground">
+                  <p className="truncate text-sm font-semibold text-foreground">
                     {lastBall ? `${lastBall.batsman} · ${lastBall.bowler}` : "Waiting for the next delivery"}
                   </p>
                   <p className="truncate text-xs text-muted-foreground">
@@ -150,9 +150,9 @@ export function LandingPreview() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-4 border-t border-border/70 pt-4">
-              <p className="truncate text-xs text-muted-foreground">{match?.need ?? "Loading match situation"}</p>
-              <p className="shrink-0 text-xs text-muted-foreground">Live database feed</p>
+            <div className="mt-4 flex items-center justify-between gap-4 border-t border-violet-100 pt-4">
+              <p className="truncate text-xs font-medium text-muted-foreground">{match?.need ?? "Loading match situation"}</p>
+              <p className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-100">Live database feed</p>
             </div>
           </>
         )}
@@ -160,3 +160,5 @@ export function LandingPreview() {
     </div>
   );
 }
+
+

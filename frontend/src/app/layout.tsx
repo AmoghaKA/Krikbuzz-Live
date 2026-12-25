@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -13,16 +13,16 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Krikbuzz Live | Real-Time Cricket Match Centre",
+  title: "Krikbuzz Live | Cute Cricket Match Centre",
   description:
-    "Follow live cricket scores, ball-by-ball commentary, stats, predictions, and fan chat in real time.",
+    "Follow live cricket scores, ball-by-ball commentary, predictions, and fan chat in a bright, cheerful match centre.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} dark h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}

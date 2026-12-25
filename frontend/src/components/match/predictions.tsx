@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import type { AuthUser, PredictionBucket, PredictionRecord, PredictionSummary } from "@/lib/api-types";
 
 const BUCKETS: { value: PredictionBucket; label: string }[] = [
-  { value: "0-5", label: "0–5 runs" },
-  { value: "6-10", label: "6–10 runs" },
+  { value: "0-5", label: "0â€“5 runs" },
+  { value: "6-10", label: "6â€“10 runs" },
   { value: "11+", label: "11+ runs" },
 ];
 
@@ -88,7 +88,7 @@ export function Predictions({
                   <Target className="size-4 text-primary" />
                   Next over prediction
                   <span className="ml-auto text-xs text-muted-foreground">
-                    Innings {nextTarget.innings} · Over {nextTarget.over + 1}
+                    Innings {nextTarget.innings} Â· Over {nextTarget.over + 1}
                   </span>
                 </div>
                 {user ? (
@@ -154,7 +154,7 @@ export function Predictions({
             </div>
 
             {error && (
-              <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-red-200" role="alert">
+              <p className="rounded-lg border border-destructive/30 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
                 {error}
               </p>
             )}
@@ -185,7 +185,7 @@ export function Predictions({
                     {[...predictions].reverse().slice(0, 5).map((p) => (
                       <li key={p.id} className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
                         <span className="text-muted-foreground">
-                          Innings {p.innings} · Over {p.over + 1}
+                          Innings {p.innings} Â· Over {p.over + 1}
                         </span>
                         <div className="flex items-center gap-3">
                           <span className="font-medium text-foreground">{p.bucket} runs</span>
@@ -216,3 +216,4 @@ export function Predictions({
     </Card>
   );
 }
+

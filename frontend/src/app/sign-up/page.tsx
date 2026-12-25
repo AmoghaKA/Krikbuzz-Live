@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -43,7 +43,7 @@ export default function SignUpPage() {
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-6 sm:px-6">
         <Link href="/" className="inline-flex w-fit items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-[0_0_24px_rgba(184,240,43,0.25)]">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-[#9a8cff] to-[#ffb088] text-white shadow-md shadow-violet-200/70">
             <Activity className="size-5" />
           </div>
           <span className="text-lg font-bold tracking-tight">
@@ -167,7 +167,7 @@ export default function SignUpPage() {
                     </div>
 
                     {error && (
-                      <div className="rounded-lg border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-sm text-red-200">
+                      <div className="rounded-lg border border-destructive/30 bg-red-50 px-3.5 py-3 text-sm text-red-700">
                         {error}
                       </div>
                     )}
@@ -211,3 +211,6 @@ export default function SignUpPage() {
     </div>
   );
 }
+
+
+

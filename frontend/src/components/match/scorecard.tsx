@@ -1,4 +1,4 @@
-import { TrendingUp } from "lucide-react";
+﻿import { TrendingUp } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,7 +48,7 @@ function TeamRow({
               </span>
             )}
           </div>
-          <p className="text-xs text-muted-foreground">{short} • RR {runRate}</p>
+          <p className="text-xs text-muted-foreground">{short} â€¢ RR {runRate}</p>
         </div>
       </div>
       <div className="text-right">
@@ -80,13 +80,13 @@ export function Scorecard({
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <Badge variant="live" className="gap-2">
               <span className="relative flex size-1.5">
-                <span className="absolute inline-flex h-full w-full animate-pulse-live rounded-full bg-[#ff5a6a]" />
-                <span className="relative inline-flex size-1.5 rounded-full bg-[#ff5a6a]" />
+                <span className="absolute inline-flex h-full w-full animate-pulse-live rounded-full bg-primary" />
+                <span className="relative inline-flex size-1.5 rounded-full bg-primary" />
               </span>
               {match.status === "live" ? "LIVE" : match.status.toUpperCase()}
             </Badge>
             <span className="text-xs text-muted-foreground">
-              {connection === "live" ? match.statusText : `${match.statusText} · ${connection}`}
+              {connection === "live" ? match.statusText : `${match.statusText} Â· ${connection}`}
             </span>
           </div>
           <CardTitle className="text-lg sm:text-xl">Scorecard</CardTitle>
@@ -144,3 +144,4 @@ export function Scorecard({
     </Card>
   );
 }
+
