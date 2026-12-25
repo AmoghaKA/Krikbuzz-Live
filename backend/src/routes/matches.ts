@@ -1,4 +1,5 @@
 import { Router, type Request, type Response } from "express";
+import type { Server as SocketIOServer } from "socket.io";
 import { env } from "../config/env";
 import { pool } from "../db/pool";
 import { isDbUnavailableError } from "../lib/db-errors";
@@ -9,6 +10,14 @@ import {
   type MatchRow,
 } from "../lib/match-scoreboard";
 import { buildScoreboard, type InningsAggregate } from "../lib/scoreboard";
+import { requireAuth, requireRole } from "../middleware/auth";
+import {
+  DEMO_PUBLIC_ID,
+  isDemoSimulatorRunning,
+  restartDemoSimulator,
+  startDemoSimulator,
+  stopDemoSimulator,
+} from "../services/simulator";
 
 export const matchesRouter = Router();
 
@@ -300,3 +309,97 @@ matchesRouter.get("/matches/:id/commentary", async (req: Request, res: Response)
     res.status(500).json({ error: "Internal server error" });
   }
 });
+
+
+const SIMULATOR_ACTIONS = new Set(["start", "stop", "status"]);
+
+/**
+ * POST /api/matches/:id/simulate
+ * Admin-only simulator control for the demo match. Idempotent: never starts a second instance.
+ */
+matchesRouter.post(
+  "/matches/:id/simulate",
+  requireAuth,
+  requireRole("admin"),
+  async (req: Request, res: Response) => {
+    try {
+      if (!env.databaseUrl) {
+        res.status(503).json({ error: "Database is not configured. Set DATABASE_URL." });
+        return;
+      }
+
+      const rawId = req.params.id;
+      const matchIdParam = Array.isArray(rawId) ? rawId[0] : rawId;
+      if (typeof matchIdParam !== "string" || !ID_PATTERN.test(matchIdParam)) {
+        res.status(400).json({ error: "Invalid match ID" });
+        return;
+      }
+
+      const actionRaw = (req.body as { action?: unknown } | undefined)?.action;
+      const action = actionRaw === undefined ? "start" : actionRaw;
+      if (typeof action !== "string" || !SIMULATOR_ACTIONS.has(action)) {
+        res.status(400).json({ error: "Invalid action. Use start, stop, or status." });
+        return;
+      }
+
+      const matchResult = await pool.query<MatchRow>(
+        `select id, public_id, team1, team2, status, current_innings, created_at
+         from public.matches
+         where public_id = $1 or id::text = $1
+         limit 1`,
+        [matchIdParam]
+      );
+      const match = matchResult.rows[0];
+      if (!match) {
+        res.status(404).json({ error: "Match not found" });
+        return;
+      }
+
+      if (match.public_id !== DEMO_PUBLIC_ID) {
+        res.status(400).json({
+          error: "Simulator control is only supported for the demo match",
+          match_id: match.public_id,
+        });
+        return;
+      }
+
+      const io = req.app.get("io") as SocketIOServer | undefined;
+      const before = isDemoSimulatorRunning();
+
+      if (action === "start") {
+        if (!before) {
+          // Prefer restarting with original hooks (ws publish + commentary worker).
+          const restarted = restartDemoSimulator();
+          if (!restarted) {
+            if (!io) {
+              res.status(503).json({ error: "Realtime server is not ready" });
+              return;
+            }
+            startDemoSimulator(io, { intervalMs: env.simulatorIntervalMs });
+          }
+        }
+      } else if (action === "stop") {
+        stopDemoSimulator();
+      }
+
+      const running = isDemoSimulatorRunning();
+      res.status(200).json({
+        ok: true,
+        match_id: match.public_id,
+        action,
+        running,
+        changed: before !== running,
+      });
+    } catch (err) {
+      if (isDbUnavailableError(err)) {
+        console.error("[matches] simulate DB unavailable:", err);
+        res.status(503).json({ error: "Database unavailable. Check DATABASE_URL." });
+        return;
+      }
+      console.error("[matches] simulate error:", err);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  }
+);
+
+

@@ -97,30 +97,48 @@ export function LiveCommentary({ matchId = "demo" }: { matchId?: string }) {
 
   useEffect(() => {
     const socket = io(SOCKET_URL, { transports: ["websocket", "polling"] });
+
+    const joinRoom = () => {
+      socket.emit("chat:join", { matchId });
+    };
+    socket.on("connect", joinRoom);
+    if (socket.connected) joinRoom();
+
     socket.on("ball", (payload: { match_id?: string; ball?: BallRecord }) => {
       if (payload.match_id !== matchId || !payload.ball) return;
       setBallsById((prev) => ({ ...prev, [payload.ball!.id]: payload.ball! }));
     });
-    socket.on("commentary", (entry: CommentaryEntry) => {
-      if (entry.match_id && entry.match_id !== matchId) return;
+    socket.on("commentary", (payload: unknown) => {
+      const obj = payload as { match_id?: string; commentary?: CommentaryEntry } | CommentaryEntry | null;
+      const entry =
+        obj && typeof obj === "object" && "commentary" in obj && (obj as { commentary?: unknown }).commentary
+          ? ((obj as { commentary: CommentaryEntry }).commentary)
+          : (obj as CommentaryEntry | null);
+      if (!entry || typeof entry !== "object" || !("ball_id" in entry) || !("seq" in entry)) return;
+      const matchFromPayload =
+        obj && typeof obj === "object" && "match_id" in obj ? (obj as { match_id?: string }).match_id : undefined;
+      const entryMatchId = (entry as CommentaryEntry).match_id ?? matchFromPayload;
+      if (entryMatchId && entryMatchId !== matchId) return;
+      const normalized: CommentaryEntry = { ...(entry as CommentaryEntry), match_id: entryMatchId ?? (entry as CommentaryEntry).match_id };
       setEntries((prev) =>
-        prev.some((e) => e.ball_id === entry.ball_id) ? prev : [...prev, entry].slice(-30)
+        prev.some((e) => e.ball_id === normalized.ball_id) ? prev : [...prev, normalized].slice(-30)
       );
       // Ensure the ball record is available even if commentary arrives first.
-      if (!ballsByIdRef.current[entry.ball_id] && !ballFetchRef.current.has(entry.ball_id)) {
-        ballFetchRef.current.add(entry.ball_id);
+      if (!ballsByIdRef.current[normalized.ball_id] && !ballFetchRef.current.has(normalized.ball_id)) {
+        ballFetchRef.current.add(normalized.ball_id);
         void matchesApi
-          .balls(matchId, { since: Math.max(0, entry.seq - 1), limit: 2 })
+          .balls(matchId, { since: Math.max(0, normalized.seq - 1), limit: 2 })
           .then((data) => {
-            const ball = data.balls.find((b) => b.id === entry.ball_id);
+            const ball = data.balls.find((b) => b.id === normalized.ball_id);
             if (ball) setBallsById((current) => ({ ...current, [ball.id]: ball }));
           })
           .catch(() => {
-            ballFetchRef.current.delete(entry.ball_id);
+            ballFetchRef.current.delete(normalized.ball_id);
           });
       }
     });
     return () => {
+      socket.emit("chat:leave", { matchId });
       socket.disconnect();
     };
   }, [matchId]);
@@ -135,3 +153,4 @@ export function LiveCommentary({ matchId = "demo" }: { matchId?: string }) {
 
   return <Commentary balls={items} isLoading={isLoading} error={error} />;
 }
+

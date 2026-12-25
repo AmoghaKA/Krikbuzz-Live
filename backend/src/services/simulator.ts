@@ -304,14 +304,27 @@ function selectPlayers(
 }
 
 let activeSimulator: BallSimulator | null = null;
+let lastSimulatorIo: Server | null = null;
+let lastSimulatorOptions: SimulatorOptions = {};
 
 /** Idempotent process-wide singleton: repeated calls never start a second simulator. */
 export function startDemoSimulator(io: Server, options: SimulatorOptions = {}): BallSimulator {
+  lastSimulatorIo = io;
+  lastSimulatorOptions = options;
   if (activeSimulator?.isRunning) {
     console.warn("[simulator] already running in this process; ignoring duplicate start");
     return activeSimulator;
   }
   activeSimulator = new BallSimulator(io, options);
+  activeSimulator.start();
+  return activeSimulator;
+}
+
+/** Restarts using the last known IO/options (safe after an admin stop). */
+export function restartDemoSimulator(): BallSimulator | null {
+  if (activeSimulator?.isRunning) return activeSimulator;
+  if (!lastSimulatorIo) return null;
+  activeSimulator = new BallSimulator(lastSimulatorIo, lastSimulatorOptions);
   activeSimulator.start();
   return activeSimulator;
 }
@@ -323,3 +336,4 @@ export function isDemoSimulatorRunning(): boolean {
 export function stopDemoSimulator(): void {
   activeSimulator?.stop();
 }
+

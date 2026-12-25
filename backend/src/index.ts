@@ -26,7 +26,10 @@ async function bootstrap(): Promise<void> {
   const commentaryWorker = createBallCommentaryWorker({
     onCommentary: (entry) => {
       try {
-        io.emit("commentary", entry);
+        io.to(`match:${entry.match_id}`).emit("commentary", {
+          match_id: entry.match_id,
+          commentary: entry,
+        });
       } catch (err) {
         console.warn("[commentary] broadcast failed:", err instanceof Error ? err.message : err);
       }
@@ -78,3 +81,4 @@ bootstrap().catch((error) => {
   console.error("[server] Failed to start:", error);
   process.exit(1);
 });
+
