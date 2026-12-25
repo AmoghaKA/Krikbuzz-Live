@@ -47,43 +47,41 @@
 }
 
 :root {
-  --radius: 1.1rem;
-  /* Dreamy light theme: lavender + peach + mint */
-  --background: #fbfaff;
-  --foreground: #2f2545;
+  --radius: 0.9rem;
+  --background: #f7faf8;
+  --foreground: #17251d;
   --card: #ffffff;
-  --card-foreground: #2f2545;
+  --card-foreground: #17251d;
   --popover: #ffffff;
-  --popover-foreground: #2f2545;
-  /* Lavender primary */
-  --primary: #7c6cff;
+  --popover-foreground: #17251d;
+  --primary: #167447;
   --primary-foreground: #ffffff;
-  --secondary: #fff3ee;
-  --secondary-foreground: #7a4a3d;
-  --muted: #f6f3ff;
-  --muted-foreground: #7a7192;
-  --accent: #effaf7;
-  --accent-foreground: #2f5f57;
-  --destructive: #ef6a7b;
-  --border: #e8e1f6;
-  --input: #f3effb;
-  --ring: #a89bff;
-  --lime: #7c6cff;
+  --secondary: #edf5ef;
+  --secondary-foreground: #315b43;
+  --muted: #f0f4f1;
+  --muted-foreground: #68766d;
+  --accent: #fff5e6;
+  --accent-foreground: #80520b;
+  --destructive: #c83e4d;
+  --border: #e1e9e3;
+  --input: #eef3ef;
+  --ring: #7bb394;
+  --lime: #167447;
   --lime-foreground: #ffffff;
-  --pitch: #5ec7a5;
-  --chart-1: #7c6cff;
-  --chart-2: #ff9a8b;
-  --chart-3: #5ec7a5;
-  --chart-4: #ffbf69;
-  --chart-5: #7dc8ff;
-  --sidebar: #faf8ff;
-  --sidebar-foreground: #2f2545;
-  --sidebar-primary: #7c6cff;
+  --pitch: #41855b;
+  --chart-1: #167447;
+  --chart-2: #e8a33d;
+  --chart-3: #4a9d78;
+  --chart-4: #d66e53;
+  --chart-5: #7598a5;
+  --sidebar: #f7faf8;
+  --sidebar-foreground: #17251d;
+  --sidebar-primary: #167447;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f1ff;
-  --sidebar-accent-foreground: #5a4d86;
-  --sidebar-border: #e8e1f6;
-  --sidebar-ring: #a89bff;
+  --sidebar-accent: #edf5ef;
+  --sidebar-accent-foreground: #315b43;
+  --sidebar-border: #e1e9e3;
+  --sidebar-ring: #7bb394;
 }
 
 @layer base {
@@ -96,9 +94,8 @@
   body {
     @apply bg-background text-foreground antialiased;
     background-image:
-      radial-gradient(ellipse 65% 45% at 8% -5%, rgba(124, 108, 255, 0.16), transparent 60%),
-      radial-gradient(ellipse 45% 35% at 92% 8%, rgba(255, 154, 139, 0.18), transparent 55%),
-      radial-gradient(ellipse 40% 35% at 50% 100%, rgba(94, 199, 165, 0.14), transparent 60%);
+      radial-gradient(ellipse 55% 35% at 8% -5%, rgba(22, 116, 71, 0.08), transparent 62%),
+      radial-gradient(ellipse 38% 28% at 92% 8%, rgba(232, 163, 61, 0.08), transparent 60%);
     min-height: 100vh;
   }
 }
@@ -130,8 +127,8 @@
   animation: floaty 4s ease-in-out infinite;
 }
 
-/* soft scrollbar */
+/* Subtle scrollbar */
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: #ddd4f5; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
-::-webkit-scrollbar-thumb:hover { background: #cfc2f0; }
+::-webkit-scrollbar-thumb { background: #cbd8ce; border-radius: 999px; border: 2px solid transparent; background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: #afc3b5; }

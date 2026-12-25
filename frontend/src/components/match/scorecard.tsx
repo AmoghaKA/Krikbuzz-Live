@@ -32,7 +32,7 @@ function TeamRow({
         "flex items-center justify-between gap-4 rounded-xl border px-4 py-4 transition-colors sm:px-5",
         active
           ? "border-primary/25 bg-primary/[0.05]"
-          : "border-transparent bg-white/[0.02]"
+          : "border-transparent bg-muted/40"
       )}
     >
       <div className="flex items-center gap-3 min-w-0">

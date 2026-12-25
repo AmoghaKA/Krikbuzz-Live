@@ -1,16 +1,22 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Loader2, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuthUser } from "@/hooks/use-auth-user";
 import { authApi } from "@/lib/api";
 import { storeAuth } from "@/lib/auth";
 
 export default function SignInPage() {
   const router = useRouter();
+  const { user } = useAuthUser();
+
+  useEffect(() => {
+    if (user) router.replace("/match");
+  }, [user, router]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -36,8 +42,8 @@ export default function SignInPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-6 sm:px-6">
-        <Link href="/" className="inline-flex w-fit items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-[#9a8cff] to-[#ffb088] text-white shadow-md shadow-violet-200/70">
+        <Link href={user ? "/match" : "/"} className="inline-flex w-fit items-center gap-2.5">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-white shadow-md shadow-emerald-900/10">
             <Activity className="size-5" />
           </div>
           <span className="text-lg font-bold tracking-tight">
@@ -133,7 +139,7 @@ export default function SignInPage() {
             </div>
 
             <div className="hidden lg:block">
-              <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-card/40 p-10">
+              <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-white/90 p-10 shadow-xl shadow-emerald-950/5">
                 <div className="pointer-events-none absolute -top-20 -right-20 size-72 rounded-full bg-primary/10 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-16 -left-10 size-56 rounded-full bg-pitch/10 blur-3xl" />
                 <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">The match centre</p>
@@ -160,14 +166,14 @@ export default function SignInPage() {
                     </div>
                   ))}
                 </div>
-                <div className="mt-10 rounded-2xl border border-border/70 bg-background/50 p-5">
+                <div className="mt-10 rounded-2xl border border-border/80 bg-white p-5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-medium text-foreground">Live demo match</p>
                       <p className="text-xs text-muted-foreground">Real-time PostgreSQL score feed</p>
                     </div>
-                    <span className="inline-flex items-center gap-2 rounded-full border border-red-500/30 bg-red-500/10 px-2.5 py-1 text-[11px] font-semibold text-red-300">
-                      <span className="size-1.5 rounded-full bg-red-400" />
+                    <span className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700">
+                      <span className="size-1.5 rounded-full bg-red-600" />
                       LIVE
                     </span>
                   </div>

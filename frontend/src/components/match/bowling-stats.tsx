@@ -54,7 +54,7 @@ export function BowlingStats({
                   <tr
                     key={bowler.name}
                     className={cn(
-                      "border-b border-border/40 last:border-0 transition-colors hover:bg-white/[0.02]",
+                      "border-b border-border/40 last:border-0 transition-colors hover:bg-muted/50",
                       bowler.isBowling && "bg-primary/[0.03]"
                     )}
                   >

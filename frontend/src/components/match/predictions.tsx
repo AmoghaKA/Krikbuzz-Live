@@ -141,7 +141,7 @@ export function Predictions({
                 return (
                   <div
                     key={insight.label}
-                    className="rounded-xl border border-border/70 bg-white/[0.02] p-4"
+                    className="rounded-xl border border-border/70 bg-muted/40 p-4"
                   >
                     <div className="mb-2 flex items-center gap-2 text-muted-foreground">
                       <Icon className="size-4 text-primary" />
@@ -161,7 +161,7 @@ export function Predictions({
 
             {user && summary ? (
               <>
-                <div className="grid grid-cols-3 gap-3 rounded-xl border border-border/70 bg-white/[0.02] p-4 text-center">
+                <div className="grid grid-cols-3 gap-3 rounded-xl border border-border/70 bg-muted/40 p-4 text-center">
                   <div>
                     <p className="text-lg font-semibold text-foreground">{summary.total_predictions}</p>
                     <p className="text-[11px] text-muted-foreground">Predictions</p>

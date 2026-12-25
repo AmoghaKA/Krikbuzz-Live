@@ -64,9 +64,9 @@ export function LandingPreview() {
 
   return (
     <div className="relative mx-auto w-full max-w-xl lg:max-w-none">
-      <div className="absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-violet-200/40 via-white to-orange-100/50 blur-xl" />
-      <div className="relative rounded-[1.75rem] border border-violet-100 bg-white/90 p-5 shadow-2xl shadow-violet-100/50 backdrop-blur">
-        <div className="flex items-center justify-between gap-4 border-b border-violet-100 pb-4">
+      <div className="absolute -inset-2 rounded-[2rem] bg-gradient-to-br from-emerald-100/70 via-white to-amber-100/60 blur-xl" />
+      <div className="relative rounded-3xl border border-border bg-white p-5 shadow-2xl shadow-emerald-950/10 backdrop-blur">
+        <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
           <div>
             <p className="text-xs font-bold tracking-[0.18em] text-primary uppercase">
               Live Match
@@ -78,10 +78,10 @@ export function LandingPreview() {
               {match ? match.tournament : "Connecting to the match database"}
             </p>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-xs font-bold text-primary shadow-sm">
+          <div className="inline-flex items-center gap-2 rounded-full border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-bold text-red-700">
             <span className="relative flex size-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-60" />
-              <span className="relative inline-flex size-2 rounded-full bg-primary" />
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-600 opacity-50" />
+              <span className="relative inline-flex size-2 rounded-full bg-red-600" />
             </span>
             LIVE
           </div>
@@ -94,12 +94,12 @@ export function LandingPreview() {
         ) : (
           <>
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
-              <div className="rounded-2xl border border-violet-100 bg-violet-50/60 p-4">
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-4">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold text-muted-foreground">
                     {battingTeam?.short ?? "--"}
                   </p>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-bold text-primary">BATTING</span>
+                  <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold text-emerald-800">BATTING</span>
                 </div>
                 <p className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
                   {battingTeam?.runs ?? 0}
@@ -109,12 +109,12 @@ export function LandingPreview() {
                   {battingTeam?.overs ?? "0.0"} overs · RR {battingTeam?.runRate ?? "0.00"}
                 </p>
               </div>
-              <div className="rounded-2xl border border-sky-100 bg-sky-50/50 p-4">
+              <div className="rounded-2xl border border-border bg-slate-50 p-4">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-semibold text-muted-foreground">
                     {bowlingTeam?.short ?? "--"}
                   </p>
-                  <span className="rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-bold text-sky-600">BOWLING</span>
+                  <span className="rounded-full bg-slate-200 px-2.5 py-0.5 text-[10px] font-bold text-slate-700">BOWLING</span>
                 </div>
                 <p className="mt-2 text-3xl font-extrabold tracking-tight text-foreground">
                   {bowlingTeam?.runs ?? 0}
@@ -126,7 +126,7 @@ export function LandingPreview() {
               </div>
             </div>
 
-            <div className="mt-4 rounded-2xl border border-violet-100 bg-violet-50/40 p-4">
+            <div className="mt-4 rounded-2xl border border-border bg-muted/60 p-4">
               <div className="flex items-center justify-between gap-3">
                 <p className="text-xs font-bold tracking-wide text-muted-foreground uppercase">Last ball</p>
                 <span className="rounded-full bg-white px-2 py-0.5 font-mono text-xs text-muted-foreground ring-1 ring-border/70">
@@ -134,7 +134,7 @@ export function LandingPreview() {
                 </span>
               </div>
               <div className="mt-3 flex items-center gap-3">
-                <div className="flex size-11 items-center justify-center rounded-2xl bg-gradient-to-br from-primary via-[#9a8cff] to-[#ffb088] text-sm font-bold text-white shadow-md shadow-violet-200/70">
+                <div className="flex size-11 items-center justify-center rounded-xl bg-primary text-sm font-bold text-white shadow-md shadow-emerald-900/15">
                   {lastBall ? ballLabel(lastBall) : "•"}
                 </div>
                 <div className="min-w-0">
@@ -150,7 +150,7 @@ export function LandingPreview() {
               </div>
             </div>
 
-            <div className="mt-4 flex items-center justify-between gap-4 border-t border-violet-100 pt-4">
+            <div className="mt-4 flex items-center justify-between gap-4 border-t border-border pt-4">
               <p className="truncate text-xs font-medium text-muted-foreground">{match?.need ?? "Loading match situation"}</p>
               <p className="shrink-0 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-600 ring-1 ring-emerald-100">Live database feed</p>
             </div>

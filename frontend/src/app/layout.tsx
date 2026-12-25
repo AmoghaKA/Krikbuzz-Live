@@ -13,9 +13,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Krikbuzz Live | Cute Cricket Match Centre",
+  title: "Krikbuzz Live | Real-time Cricket Scores",
   description:
-    "Follow live cricket scores, ball-by-ball commentary, predictions, and fan chat in a bright, cheerful match centre.",
+    "Follow live cricket scores, ball-by-ball commentary, match insights, predictions, and fan chat in one real-time match centre.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

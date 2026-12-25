@@ -70,21 +70,21 @@ export function ProfilePreview({
             </div>
 
             <div className="mt-5 grid grid-cols-3 gap-3">
-              <div className="rounded-xl border border-border/70 bg-white/[0.02] p-3">
+              <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
                 <div className="mb-1 flex items-center gap-1.5 text-muted-foreground">
                   <Star className="size-3.5 text-primary" />
                   <span className="text-[11px]">Points</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">{summary?.total_points ?? "—"}</p>
               </div>
-              <div className="rounded-xl border border-border/70 bg-white/[0.02] p-3">
+              <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
                 <div className="mb-1 flex items-center gap-1.5 text-muted-foreground">
                   <Target className="size-3.5 text-primary" />
                   <span className="text-[11px]">Accuracy</span>
                 </div>
                 <p className="text-lg font-semibold text-foreground">{accuracy}</p>
               </div>
-              <div className="rounded-xl border border-border/70 bg-white/[0.02] p-3">
+              <div className="rounded-xl border border-border/70 bg-muted/40 p-3">
                 <div className="mb-1 flex items-center gap-1.5 text-muted-foreground">
                   <TrendingUp className="size-3.5 text-primary" />
                   <span className="text-[11px]">Rank</span>

@@ -271,10 +271,10 @@ export default function MatchPage() {
         </div>
       </main>
 
-      <footer className="border-t border-violet-100/70 bg-white/70">
+      <footer className="border-t border-border/80 bg-white/80">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-2xl bg-violet-100 text-primary ring-1 ring-violet-200">
+            <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-white">
               <span className="text-sm font-bold">K</span>
             </div>
             <div>

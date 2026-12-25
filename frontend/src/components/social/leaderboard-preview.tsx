@@ -68,7 +68,7 @@ export function LeaderboardPreview({
               <li
                 key={entry.user_id}
                 className={cn(
-                  "flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-white/[0.02]",
+                  "flex items-center gap-4 px-5 py-3.5 transition-colors hover:bg-muted/50",
                   entry.rank === 1 && "bg-primary/[0.04]"
                 )}
               >

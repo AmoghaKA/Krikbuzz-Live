@@ -1,16 +1,22 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Activity, ArrowRight, Loader2, Shield, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useAuthUser } from "@/hooks/use-auth-user";
 import { authApi } from "@/lib/api";
 import { storeAuth } from "@/lib/auth";
 
 export default function SignUpPage() {
   const router = useRouter();
+  const { user } = useAuthUser();
+
+  useEffect(() => {
+    if (user) router.replace("/match");
+  }, [user, router]);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,8 +48,8 @@ export default function SignUpPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <div className="mx-auto flex min-h-screen max-w-7xl flex-col px-4 py-6 sm:px-6">
-        <Link href="/" className="inline-flex w-fit items-center gap-2.5">
-          <div className="flex size-9 items-center justify-center rounded-xl bg-gradient-to-br from-primary via-[#9a8cff] to-[#ffb088] text-white shadow-md shadow-violet-200/70">
+        <Link href={user ? "/match" : "/"} className="inline-flex w-fit items-center gap-2.5">
+          <div className="flex size-9 items-center justify-center rounded-xl bg-primary text-white shadow-md shadow-emerald-900/10">
             <Activity className="size-5" />
           </div>
           <span className="text-lg font-bold tracking-tight">
@@ -54,7 +60,7 @@ export default function SignUpPage() {
         <div className="flex flex-1 items-center justify-center py-10">
           <div className="grid w-full max-w-5xl gap-8 lg:grid-cols-2 lg:items-center">
             <div className="hidden lg:block">
-              <div className="relative overflow-hidden rounded-3xl border border-border/70 bg-card/40 p-10">
+              <div className="relative overflow-hidden rounded-3xl border border-border/80 bg-white/90 p-10 shadow-xl shadow-emerald-950/5">
                 <div className="pointer-events-none absolute -top-20 -left-16 size-72 rounded-full bg-primary/10 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-16 -right-10 size-56 rounded-full bg-pitch/10 blur-3xl" />
                 <p className="text-xs font-semibold tracking-[0.2em] text-primary uppercase">Join the action</p>
@@ -88,7 +94,7 @@ export default function SignUpPage() {
                     { value: "Live", label: "Demo match" },
                     { value: "Free", label: "Fan access" },
                   ].map((s) => (
-                    <div key={s.label} className="rounded-xl border border-border/70 bg-background/50 px-4 py-4">
+                    <div key={s.label} className="rounded-xl border border-border/80 bg-white px-4 py-4">
                       <p className="text-lg font-bold text-primary">{s.value}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{s.label}</p>
                     </div>

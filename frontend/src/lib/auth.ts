@@ -11,6 +11,18 @@ export type { AuthSession, AuthUser };
  */
 const PROFILE_STORAGE_KEY = "krikbuzz_profile";
 const LEGACY_AUTH_KEY = "krikbuzz_auth";
+const SESSION_COOKIE = "krikbuzz_session";
+
+/** Non-sensitive flag used by Next.js Proxy to gate the landing page before render. */
+function setSessionCookie(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${SESSION_COOKIE}=1; Path=/; Max-Age=2592000; SameSite=Lax`;
+}
+
+function clearSessionCookie(): void {
+  if (typeof document === "undefined") return;
+  document.cookie = `${SESSION_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+}
 
 export function getStoredUser(): AuthUser | null {
   if (typeof window === "undefined") return null;
@@ -35,6 +47,7 @@ export function storeUser(user: AuthUser): void {
   if (typeof window === "undefined") return;
   window.localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(user));
   window.localStorage.removeItem(LEGACY_AUTH_KEY);
+  setSessionCookie();
 }
 
 /** Installs the Supabase session and caches only the non-sensitive profile. */
@@ -57,6 +70,7 @@ export async function clearAuth(): Promise<void> {
     window.localStorage.removeItem(PROFILE_STORAGE_KEY);
     window.localStorage.removeItem(LEGACY_AUTH_KEY);
   }
+  clearSessionCookie();
 }
 
 /** Returns a fresh, auto-refreshed Supabase access token (never from localStorage). */
@@ -95,6 +109,7 @@ export function subscribeAuth(onChange: (user: AuthUser | null) => void): () => 
         window.localStorage.removeItem(PROFILE_STORAGE_KEY);
         window.localStorage.removeItem(LEGACY_AUTH_KEY);
       }
+      clearSessionCookie();
       onChange(null);
       return;
     }
@@ -106,6 +121,7 @@ export function subscribeAuth(onChange: (user: AuthUser | null) => void): () => 
     void fetchCurrentUser().then((user) => {
       if (!active) return;
       if (user) storeUser(user);
+      else clearSessionCookie();
       onChange(user);
     });
   };
